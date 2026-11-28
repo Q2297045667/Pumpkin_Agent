@@ -1,6 +1,9 @@
 # Rust Wasm 插件构建与发布模板
 
-这套模板为已有的 Pumpkin Rust 插件添加本地构建、拉取请求检查和 GitHub 发布流程。适用于单个 Cargo 包，也可在 Cargo 工作区中选择一个插件包。插件须能构建为 `wasm32-wasip3` 组件并导出 Pumpkin Wasm API `0.2.0`。每次成功构建生成供服主安装的 `<插件名>.wasm` 和用于检查下载内容的 `SHA256SUMS`。
+这套模板为已有的 Pumpkin Rust 插件添加本地构建、拉取请求检查和 GitHub 发布流程。
+适用于单个 Cargo 包，也可在 Cargo 工作区中选择一个插件包。
+插件须能构建为 `wasm32-wasip3` 组件并导出 Pumpkin Wasm API `0.2.0`。
+每次成功构建生成供服主安装的 `<插件名>.wasm` 和用于检查下载内容的 `SHA256SUMS`。
 
 ## 接入已有插件
 
@@ -83,9 +86,5 @@ git log --reverse --format='- %h %s' "${previous_ref}..${current_ref}"
 | Clippy 在 `wit_bindgen::generate!` 处报 `too_many_arguments` | 查看诊断是否指向 WIT 自动生成的函数。若参数个数由接口固定，可仅在生成绑定的模块上标注 `#[allow(clippy::too_many_arguments)]`，保留业务代码的完整检查。 |
 | 报告缺少 v0.2.0 导出，或要求 WASI 0.3 | 对本次 Cargo 编译出的组件执行 `wasm-tools component wit <组件路径>`，核对 WIT 版本、同步入口、异步回调和 WASI 导入，修正绑定或编译目标后重新构建。 |
 | 本地构建通过，测试服加载失败 | 查看服务端的第一条加载错误，核对服务端版本、已启用的 Wasm API 及插件请求的权限，并确认安装的是本次产物。 |
-
-## 模板验证记录
-
-2026-11-20，在独立 Cargo workspace 中将包 `example-plugin` 的库目标 `independent_guest_lib` 构建为 `ExamplePlugin.wasm`。输出目录只有组件和 `SHA256SUMS`，执行 `sha256sum -c SHA256SUMS` 返回 `ExamplePlugin.wasm: OK`。用启用了 `plugin-v0_2` 的 Pumpkin（提交 `e318ec5f`）加载后，日志显示 `Loaded ExamplePlugin (1.2.3-nightly.20261120+abcdef123456)`，随后正常卸载并停服。工作流通过 actionlint。GitHub 发布、商店上传和重试路径使用模拟接口验证。
 
 模板改编自 PumpGsit 的构建与发布脚本，保留其 GPL-3.0-only 许可证。[来源提交](https://github.com/Q2297045667/PumpGsit/tree/e061ad93b8638b000ebea8f434a4786621dbcc41/.github) · [模板许可证](.github/LICENSE-Pumpkin-build)

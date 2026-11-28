@@ -1,0 +1,4 @@
+{
+  "command.ready": "{name} 已就绪。",
+  "command.denied": "你没有权限使用此命令。"
+}

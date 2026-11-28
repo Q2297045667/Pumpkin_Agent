@@ -1,0 +1,4 @@
+{
+  "command.ready": "{name} is ready.",
+  "command.denied": "You do not have permission to use this command."
+}
