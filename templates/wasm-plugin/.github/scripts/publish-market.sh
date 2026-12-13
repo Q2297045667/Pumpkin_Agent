@@ -13,7 +13,7 @@ fail() {
     exit 1
 }
 
-[[ ${MARKET_PLUGIN_ID:-} =~ ^[1-9][0-9]*$ ]] || fail 'Set PUMPKIN_MARKET_PLUGIN_ID to the numeric ID from the Studio management URL.'
+[[ ${MARKET_PLUGIN_ID:-} =~ ^[1-9][0-9]*$ ]] || fail 'Set the Actions repository variable PUMPKIN_MARKET_PLUGIN_ID under Variables to the numeric ID from the Studio management URL.'
 : "${MARKET_TOKEN:?Set the PUMPKIN_MARKET_TOKEN repository secret.}"
 : "${PLUGIN_VERSION:?Missing version from the GitHub release.}"
 api=https://market.pumpkinmc.org/api

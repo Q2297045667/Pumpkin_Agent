@@ -4,7 +4,7 @@
 
 ## Rust Wasm 接入示例
 
-在插件的 Cargo 依赖中加入 `sonic-rs = "0.5.12"`，在插件元数据中声明 `fs.read.data` 并在测试服授权。
+在使用 `pumpkin-plugin-api` 的插件中加入依赖 `sonic-rs = "0.5.12"`。在 `Plugin::metadata()` 声明 `fs.read.data` 并在测试服授权。若插件还要创建或更新译文文件，再声明并授予 `fs.write.data`。
 下面的示例适用于 Pumpkin Wasm API `0.2.0`。简体中文缺少某条译文时回退到英语，控制台也使用英语。两种语言都缺少的条目显示原键。
 
 ```rust
@@ -42,7 +42,7 @@ let zh = read_catalog(&dir.join("zh_cn.json"))?;
 发送消息前，用玩家名替换 `{name}`。控制台调用 `message` 时为语言参数传入 `None`。
 
 ```rust
-use crate::bindings::pumpkin::plugin::text::TextComponent;
+use pumpkin_plugin_api::TextComponent;
 
 let text = message(&en, &zh, Some(&player.get_locale()), "command.ready");
 let text = text.replace("{name}", &player.get_name());

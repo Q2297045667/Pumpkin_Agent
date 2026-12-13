@@ -5,7 +5,7 @@
 ## 准备工作：
 
 - 分析 Pumpkin 项目当前的 Native 和 Wasm 插件接口，选择目标服务端实际支持的最新版本。记录 Pumpkin 的版本或提交、Minecraft 版本、插件 SDK 版本和构建方式。
-  - **Wasm**： 优先使用 wasm32-wasip3，注意权限设置等[宿主构建特性](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/Cargo.toml) · [Rust SDK 绑定](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-api/src/lib.rs) · [WIT 定义](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-wit)
+  - **Wasm** 优先用 `wasm32-wasip3`。分别记录宿主版本、Minecraft 协议号、Wasm API 和 `Cargo.lock` 中的 SDK 完整版本。即使都标为 API `0.2.0`，不同宿主的接口签名也可能有变化。[宿主构建特性](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin/Cargo.toml) · [Rust SDK 绑定](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-api/src/lib.rs) · [WIT 定义](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-wit)
   - **Native**： 只有 Wasm 无法实现大部分功能时才考虑 [Native 接口](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-core/src/plugin/mod.rs)，并向使用者说明接口缺口与部署影响。为 Native 记录目标平台的 `PLUGIN_API_VERSION`。[Native 接口版本](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-core/src/plugin/mod.rs)
 
 - 查阅与所选接口、语言和原插件平台相关的文档。文档示例与目标版本有出入时，以对应提交的接口定义、宿主实现和实际运行结果为准。
@@ -38,7 +38,9 @@
 
 正式开始前，须遵守以下约定。遇到会影响核心功能、数据兼容或部署方式的问题时，向 Agent 使用者说明原因和可选建议，再确定如何处理，不要自作主张。
 
-- **结构与生命周期。** 按目标语言的惯例和 Pumpkin 的生命周期组织代码，按需拆分命令、事件、业务逻辑、配置、存储和第三方集成。随插件加载和卸载注册、清理定时任务与监听器。为每个函数编写文档，写明用途，并按需说明参数、返回值、副作用和失败结果。复杂分支可就近注释，例如说明事件取消后为何要退款。
+- **Rust Wasm 绑定。** 参考 PVault 和 VEssentials，使用 `pumpkin-plugin-api` 提供的类型和绑定，实现 `Plugin` 并用 `pumpkin_plugin_api::register_plugin!` 导出。命令、事件、调度和 IPC 迁入 SDK 后，清理重复的 Pumpkin `wit/`、`wit_bindgen::generate!`、手写导出和仅用于生成绑定的依赖。保留配置、翻译等仍在使用的构建步骤。
+
+- **结构与生命周期。** 按需拆分命令、事件、业务逻辑、配置、存储和第三方集成。Rust SDK 的 `metadata()` 只返回元数据，不调用宿主接口。在 `on_load` 中读取数据、注册权限和监听器，等待 `ctx.register_command(...).await` 完成。`on_unload` 要能清理只初始化了一部分的资源和定时任务。为每个函数编写文档，写明用途，并按需说明参数、返回值、副作用和失败结果。复杂分支可就近注释，例如说明事件取消后为何要退款。
 
 - **前置功能与依赖。** 尽量使用所属语言稳定的最新前置依赖版本，如 `Rust` 的 `sonic-rs`，不要使用太过于老旧的版本，使用排序（稳定 > 最新 > 性能）。
 
@@ -48,7 +50,7 @@
 
 - **插件间 API。** 功能有明确的联动需求时，可通过目标宿主支持的接口供其他插件调用，记录接口版本、参数、返回值和失败条件。例如，提供传送点查询时，说明玩家 UUID、传送点名称和世界标识如何传递，以及查询无结果时调用方会收到什么。
 
-- **命令、事件与网络。** 优先使用 Pumpkin 的命令、传送、物品和 GUI 等高层 API，确需收发数据包时使用 Pumpkin 自带的网络接口。保留命令名、别名、参数补全、权限检查及控制台支持。按原插件的事件顺序处理取消与失败，特别核对余额、物品和冷却状态。
+- **命令、事件与网络。** 优先使用 Pumpkin 的命令、传送、物品和 GUI 等高层 API，确需收发数据包时使用 Pumpkin 自带的网络接口。保留命令名、别名、参数补全、权限检查及控制台支持。用 `CommandNode` 构建命令树时，在可选参数前后都挂接执行器。用 `EventRef` 修改事件时检查原有取消状态，并确认 `event.set(...)` 写回成功。按原插件的事件顺序处理取消与失败，特别核对余额、物品和冷却状态。
 
 - **配置与数据。** 新插件使用所属语言的常用配置（如 Rust 可使用 TOML），为有变化的配置项列出旧键、新键、单位和填写示例。按内容区分设置与玩家数据。例如，传送冷却时长属于设置，旧 `config.yml` 内的传送点、领地和余额属于待迁移数据。为新插件的玩家数据选择新存储时优先使用 SQLite，沿用旧库时遵循原插件的后端和结构。
 
@@ -71,7 +73,7 @@
 
 ### 测试、切换与回滚
 
-1. 在独立环境测试，从备份恢复一份可供旧插件读取的副本。记录备份对应的时间和数据版本。
+1. 在独立环境测试，从备份恢复一份可供旧插件读取的副本。记录备份对应的时间和数据版本。若存档含方块状态数字 ID，跨 Minecraft 版本时一起备份世界和插件数据，在副本中核对方块、容器及其内容。
 2. 正式操作前让相关服务停写，或取得一致性快照并明确如何补入快照后的写入。用事务或临时目标执行写入，记录成功、冲突、失败的数量和原因。
 3. **读取旧记录 → 修改 → 重启服务端 → 再次读取。** 例如，用原玩家身份列出中文传送点“矿场”，传送后核对世界、坐标和朝向。修改传送点的位置，重启，再次传送并核对新位置。承诺旧库双向兼容时，再用旧插件传送到修改后的位置。
 4. 在回滚说明中分别写清如何恢复旧服务、如何处理切换后的新增或修改记录。例如，若约定保留切换后新建的传送点，应在副本上测试如何带回这些记录，再用旧端按名称查找、传送并核对落点。
@@ -80,7 +82,9 @@
 
 - **优先本地环境。** 对原平台为 Paper 的插件，向使用者确认本地 Paper、Pumpkin 测试服目录，以及 Pumpkin 版本和已启用的 API。其他原平台使用相应的测试环境。需要真实客户端时，确认其安装位置。使用者已提供的目录和版本可直接复用。只有缺少或未提供相应测试环境时，才在本地搭建所需服务端。
 
-- **验证实际文件。** 从干净的项目环境构建，将文件和已确认的依赖加载到独立测试目录，检查启动、运行、卸载与关闭日志。分别验证全新安装和旧版本迁移。若支持 Wasm、Native 或多个系统平台，按文件与平台分别记录结果。
+- **验证实际文件。** 从干净环境构建，在独立测试目录加载插件及依赖，验证全新安装和旧版本迁移，检查启动、运行、卸载与关闭日志。发布验收用正式版原附件，核对 SHA-256、启动日志里的插件名、版本和权限。写入数据，重启同一世界后复读。若支持多个平台，按文件与平台分别记录结果。
+
+- **同服交互。** 多个插件处理同一事件时，先单独测试，再交换加载顺序，按启动日志确认实际顺序。用协议客户端分别测试主副手操作、事件取消和不同乘坐状态，检查交互是否重复、位置是否正确、物品与偏好是否保留。
 
 - **检查失败路径。** 逐项验证正常操作、参数错误、权限不足、依赖缺失和执行失败。记录玩家提示、实际状态及持久化结果。例如，用无权限玩家访问“矿场”，同时检查拒绝提示、位置和余额。若支持热重载，重载后执行一次命令或事件，检查重复监听、重复扣款和数据丢失。
 
@@ -104,10 +108,10 @@
 ## 构建流程：
 
 推送插件项目到 GitHub 前，至少准备 `Releases` 和 `Nightly` 两个可执行的构建入口。两者可以共享编译与打包脚本。分别验证两条流程生成的文件和插件版本号，并在目标 Pumpkin 上加载插件。
-每次构建都要附上对应的提交更新记录，让服主能查到这一版改了什么。对 Rust 的 `wasm32-wasip3` 和 Pumpkin Wasm API `0.2.0` 项目，可复用仓库模板，按目标项目配置 Cargo 包名、发布文件名和插件元数据中的版本号。[构建与发布模板](templates/wasm-plugin/README.md)
+每次构建都要附上对应的提交更新记录，让服主能查到这一版改了什么。Rust Wasm 项目用锁定的 SDK 构建，CI 在本机目标运行单元测试，检查 Wasm 组件、WASI 导入和附件校验和。无需另行检出 Pumpkin 源码比对 WIT 或手工维护回调清单。接口兼容性在目标宿主上实测。[构建与发布模板](templates/wasm-plugin/README.md)
 
 | 入口 | 触发与产物 |
 | --- | --- |
 | `Nightly` | 推送提交后自动运行。仓库模板对任一分支的每次推送构建一次，以该次推送的最后一个提交发布 GitHub 预发布版。 |
 | `Releases` | 由使用者手动发布，启用常规发布优化。仓库模板要求在默认分支输入正式版本号，如 `1.2.3`，将构建结果发布到 `v1.2.3`。 |
-| Pumpkin Market | 如需上架或更新，须由使用者确认，并使用对应 GitHub 正式版的原始附件。用模板时，先在开发者后台建立条目，将数字 ID 存入 GitHub Actions 变量 `PUMPKIN_MARKET_PLUGIN_ID`，将令牌存入 Actions 密钥 `PUMPKIN_MARKET_TOKEN`，再由使用者在 `Releases` 中勾选商店上传。[Pumpkin Market 开发者后台](https://market.pumpkinmc.org/dashboard/plugins) |
+| Pumpkin Market | 经使用者确认后，在 Studio 查找或创建条目，预览中英文介绍、命令和权限。将数字 ID 存入 Actions 变量 `PUMPKIN_MARKET_PLUGIN_ID`，令牌存入密钥 `PUMPKIN_MARKET_TOKEN`。在 `Releases` 勾选商店上传，使用 GitHub 正式版原附件，核对版本、校验和与审核状态。[商店配置与排障](templates/wasm-plugin/README.md#可选的-pumpkin-market-发布) |
