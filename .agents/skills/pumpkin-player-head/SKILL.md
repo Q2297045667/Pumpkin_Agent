@@ -53,4 +53,4 @@ async fn set_saved_head(
 
 用有签名和无签名的各一份样本检查菜单、背包、佩戴和展示。分别放到地面和墙上，重载区块或重启，再破坏并检查掉落物的档案和其他组件。让第二名玩家观察，并记录基岩版的实际效果。客户端显示正确和服务端数据往返需要分别验证。
 
-源码核对点包括 [物品接口](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-plugin-host/src/item_stack.rs#L631-L710)、[档案编码](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-data/src/data_component_impl/utility.rs#L1045-L1150)、[头颅方块实体](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-core/src/block/entities/skull.rs#L55-L153)和[方块实体读写](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-plugin-host/src/world.rs#L1833-L1946)。
+源码核对点包括 [物品接口](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-host/src/item_stack.rs#L631-L710)、[档案编码](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-data/src/data_component_impl/utility.rs#L1045-L1150)、[头颅方块实体](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-core/src/block/entities/skull.rs#L55-L153)和[方块实体读写](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-host/src/world.rs#L1833-L1946)。

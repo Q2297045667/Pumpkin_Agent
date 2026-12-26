@@ -17,10 +17,22 @@ cargo clippy --release --locked --package "$CARGO_PACKAGE" --lib --target "$targ
 cargo build --release --locked --package "$CARGO_PACKAGE" --lib --target "$target"
 wasm-tools validate --features all "$component"
 
-wasm-tools component wit --no-docs "$component" | awk '
-    /^  import wasi:/ && !/@0\.3\.[0-9]+;$/ {
+wasm-tools component wit --no-docs "$component" | awk -v expected="${PUMPKIN_WIT_VERSION:-0.2.1}" '
+    $1 == "import" && $2 ~ /^wasi:/ && $2 !~ /@0\.3\.[0-9]+;$/ {
         print "Expected WASI 0.3 for " $0 > "/dev/stderr"
-        exit 1
+        failed = 1
+    }
+    $1 == "export" && $2 ~ /^pumpkin:plugin\/metadata@/ {
+        version = $2
+        sub(/^.*@/, "", version)
+        sub(/;$/, "", version)
+    }
+    END {
+        if (version != expected) {
+            print "Expected pumpkin:plugin/metadata@" expected ", found " (version ? version : "no metadata export") > "/dev/stderr"
+            failed = 1
+        }
+        exit failed
     }'
 
 # Assemble the complete bundle before replacing the dedicated output directory.

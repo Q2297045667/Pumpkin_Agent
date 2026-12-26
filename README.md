@@ -2,7 +2,9 @@
 
 Pumpkin_Agent 给服主、插件维护者和编程 Agent 提供一套通用的迁移规范，涵盖插件接口选择、旧数据兼容、客户端测试和发布。
 准备迁移已有的 Minecraft 插件时，从 [AGENTS.md](./AGENTS.md) 开始阅读。
-Rust Wasm 插件如需接入构建与发布，可直接使用[构建模板](templates/wasm-plugin/README.md)。
+已有 Rust 插件要跟进 Pumpkin 时，先看[实际项目迁移示例](docs/plugin-migration.md)，再按需接入[构建模板](templates/wasm-plugin/README.md)。
+
+本次以 [Pumpkin `7e06dabc2`](https://github.com/Pumpkin-MC/Pumpkin/tree/7e06dabc2) 为基线，目标为 Java 26.4.1（协议 779）和基岩版 1.26.70（协议 2259）。Rust SDK 为 `0.3.1+26.4.1-26.70`，插件接口为 `pumpkin:plugin@0.2.1`。示例按 Git 提交固定 SDK。若使用其他服务端构建，先核对其接口和锁文件。
 
 ## 如何使用？
 
@@ -15,14 +17,14 @@ Rust Wasm 插件如需接入构建与发布，可直接使用[构建模板](temp
 | 原版插件 | 原插件的源码路径或仓库、版本、运行平台，以及目标 Pumpkin 的版本或提交。 |
 | 玩家操作 | 给出一条实际命令或一次完整操作，说明成功、无权限及操作取消时玩家会看到什么。 |
 | 数据兼容 | 提供旧插件生成的配置、脱敏数据样本和数据库类型。说明切换后是否需要多台服务器同时读写。|
-| 部署方式 | 原插件自带 Web UI 时，注明需要保留的页面操作和前置依赖和部署方法。 |
-| 测试环境 | 提供本地 Pumpkin/Paper 最新版本测试服目录。需要 GUI、粒子或声音时，再提供客户端位置 |
+| 部署方式 | 原插件自带 Web UI 时，注明需要保留的页面操作和前置依赖及部署方法。 |
+| 测试环境 | 提供本地 Pumpkin/Paper 最新版本测试服目录。需要 GUI、粒子或声音时，再提供客户端位置。 |
 
 ### 可直接使用的提示词
 
-> 请按本仓库的 AGENTS.md，将〈原插件路径及版本〉迁移到〈目标 Pumpkin 版本〉。本地测试服位于〈Paper 目录〉和〈Pumpkin 目录〉，Pumpkin 已启用〈插件 API 版本〉,需要兼容〈数据库〉。
+> 请按本仓库的 AGENTS.md，将〈原插件路径及版本〉迁移到〈目标 Pumpkin 版本〉。本地测试服位于〈Paper 目录〉和〈Pumpkin 目录〉，需要兼容〈数据库〉。请先检查服务端支持的插件接口、项目锁定的 SDK 和现有构建流程。
 >
-> 请先核对命令、权限和数据格式，再检查 Wasm 能否覆盖这些操作。若需要第三方插件，请说明用途、是否必需及缺失时的影响，由我确认后再采用。
+> 请以一条原插件的命令或交互为起点，核对权限、事件取消和数据读写，在旧数据副本上验证升级与回滚。若需要第三方插件，请说明用途、是否必需及缺失时的影响，由我确认后再采用。
 
 ## 玩家皮肤、头颅与 NPC 迁移
 
@@ -50,4 +52,4 @@ Rust Wasm 插件可从数据目录的 `lang/` 读取译文。模板提供英语�
 
 ## 构建与发布/商店更新
 
-仓库提供面向 Rust `wasm32-wasip3` 和 Pumpkin Wasm API `0.2.0` 的 GitHub Actions 模板。接入后，拉取请求运行构建检查，每次分支推送以最后一个提交生成 Nightly 预发布版。正式版由维护者在默认分支手动运行 `Releases` 发布。需要上传 Pumpkin Market 时，由维护者在该流程中明确勾选，上传使用对应 GitHub 正式版的原始附件。复制方法、本地构建命令和商店配置见[模板使用说明](templates/wasm-plugin/README.md)。
+仓库提供面向 Rust `wasm32-wasip3` 和 Pumpkin Wasm API `0.2.1` 的 GitHub Actions 模板。接入后，拉取请求运行构建检查，每次分支推送以最后一个提交生成 Nightly 预发布版。正式版由维护者在默认分支手动运行 `Releases` 发布。需要上传 Pumpkin Market 时，由维护者在该流程中明确勾选，上传使用对应 GitHub 正式版的原始附件。复制方法、本地构建命令和商店配置见[模板使用说明](templates/wasm-plugin/README.md)。
