@@ -2,7 +2,7 @@
 
 这套模板为已有的 Pumpkin Rust 插件添加本地构建、拉取请求检查和 GitHub 发布流程。
 适用于单个 Cargo 包，也可在 Cargo 工作区中选择一个插件包。
-插件须能构建为 `wasm32-wasip3` 组件并导出 Pumpkin Wasm API `0.2.0`。
+插件须能构建为 `wasm32-wasip3` 组件。模板默认检查 `pumpkin:plugin/metadata@0.2.1`，对应 [Pumpkin 0.3.1 的迁移示例](../../docs/plugin-migration.md)。
 每次成功构建生成供服主安装的 `<插件名>.wasm` 和用于检查下载内容的 `SHA256SUMS`。
 
 ## 接入已有插件
@@ -20,11 +20,18 @@
    ```sh
    CARGO_PACKAGE=example-plugin
    PLUGIN_NAME=ExamplePlugin
+   PUMPKIN_WIT_VERSION=0.2.1
    ```
 
    `PLUGIN_NAME` 以字母或数字开头，可包含字母、数字、点、下划线和连字符。商店条目的名称默认与它一致。如果商店名称包含空格或与文件名不同，在同一文件中另加一行 `MARKET_PLUGIN_NAME='Example Plugin'`。
 
-3. 选择与目标宿主配套的 Rust SDK。例如，Pumpkin `0.3.0+26.4-26.70` 使用 `pumpkin-plugin-api = "=0.3.0"`，在 `Cargo.lock` 中核对完整版本。插件通过 `pumpkin_plugin_api::register_plugin!(ExamplePlugin)` 导出，模板无需检出 Pumpkin 或复制 `wit/`。
+3. 在插件的 `[dependencies]` 或工作区的 `[workspace.dependencies]` 中选择与宿主配套的 SDK。下面的依赖固定到 [Pumpkin `7e06dabc2`](https://github.com/Pumpkin-MC/Pumpkin/tree/7e06dabc2)，在 `Cargo.lock` 中核对 `0.3.1+26.4.1-26.70` 和 Git 提交。通过 `pumpkin_plugin_api::register_plugin!(ExamplePlugin)` 导出，构建时由 Cargo 获取 SDK，无需另行检出 Pumpkin 或复制 `wit/`。
+
+   ```toml
+   pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = "7e06dabc26eec3233cf2480e1c54fbecb8078135" }
+   ```
+
+   仍需维护旧宿主时，可沿用 `pumpkin-plugin-api = "=0.3.0"`（锁定 `0.3.0+26.4-26.70`），并在 `.github/plugin.env` 中设置 `PUMPKIN_WIT_VERSION=0.2.0`。此变量只检查组件实际导出的版本。升级 SDK 需修改 Cargo 清单并更新锁文件。
 
 4. 在 `Plugin::metadata()` 返回的 `PluginMetadata` 中读取 `PUMPKIN_PLUGIN_VERSION`。手动发布 `1.2.3` 时，服务端加载日志也会显示 `1.2.3`。本地未设置环境变量时使用 Cargo 包版本。
 
@@ -50,9 +57,9 @@ bash .github/scripts/build.sh
 (cd target/release-assets && sha256sum -c SHA256SUMS)
 ```
 
-示例配置下，最后一条命令应输出 `ExamplePlugin.wasm: OK`。[构建脚本](.github/scripts/build.sh) 检查格式，在 `rustc --print host-tuple` 指定的本机目标运行库单元测试，再对 `wasm32-wasip3` 运行 Clippy 和 release 编译。脚本用 `wasm-tools validate` 验证组件，检查 WASI 导入是否属于 0.3。即使指定了其他 Cargo 输出目录，附件也在插件仓库根目录的 `target/release-assets/`。
+示例配置下，最后一条命令应输出 `ExamplePlugin.wasm: OK`。[构建脚本](.github/scripts/build.sh) 检查格式，在 `rustc --print host-tuple` 指定的本机目标运行库单元测试，再对 `wasm32-wasip3` 运行 Clippy 和 release 编译。脚本用 `wasm-tools validate` 验证组件，检查 WASI 导入是否属于 0.3，并比对组件的 `pumpkin:plugin/metadata` 导出与 `PUMPKIN_WIT_VERSION`。即使指定了其他 Cargo 输出目录，附件也在插件仓库根目录的 `target/release-assets/`。
 
-将其中的 `.wasm` 放入目标测试服的插件目录，核对加载日志中的名称和版本，再执行插件提供的一项操作。所需宿主权限由插件元数据声明，测试服须按实际用途授权。对带独立 Web UI 的项目，另行打包前端资源。模板的正式版与商店流程会核对附件列表，默认只接受组件和校验文件。
+将其中的 `.wasm` 放入目标测试服的 `plugins/` 目录，核对加载日志中的名称和版本，再执行插件提供的一项操作。所需宿主权限由插件元数据声明，测试服须按实际用途授权。对带独立 Web UI 的项目，另行打包前端资源。模板的正式版与商店流程会核对附件列表，默认只接受组件和校验文件。
 
 ## GitHub 发布
 
@@ -94,9 +101,10 @@ git log --reverse --format='- %h %s' "${previous_ref}..${current_ref}"
 | 现象 | 核对方法 |
 | --- | --- |
 | 报错 `Expected one cdylib target` | 在仓库根目录运行 `cargo metadata --locked --no-deps --format-version 1`。核对包名和库目标，并确认所选包在 `[lib]` 中声明了 `crate-type = ["cdylib"]`。 |
+| 报错 `Expected pumpkin:plugin/metadata@…` | 先核对打包的库是否为插件入口，确认已调用 `register_plugin!`。比较组件导出、锁文件中的 SDK 来源与 `PUMPKIN_WIT_VERSION`。 |
 | 构建通过，宿主报告接口不匹配 | 用 `wasm-tools component wit <组件路径>` 查看实际导入和导出。比对宿主首条加载错误、SDK 锁定版本、Wasm API 和 WASI 版本。 |
 | 停服提示 `Commands of the plugin stay in the command tree` | 宿主会将已注册命令的插件保留到重启。检查停服是否正常完成，替换组件后完整重启并核对加载版本。 |
-| 商店显示 0 权限，插件需要读写数据 | 对照 `Plugin::metadata()`、宿主加载日志和 `pumpkin.toml` 的 `[plugins.overrides.ExamplePlugin]`。按需配置 `allowed_permissions = ["fs.read.data", "fs.write.data"]`，写入后重启复读。 |
+| 商店显示 0 权限，插件需要读写数据 | 对照 `Plugin::metadata()`、宿主加载日志和 `pumpkin.toml` 的 `[plugins.overrides.ExamplePlugin]`。按需配置 `allowed_permissions = ["fs.read.data", "fs.write.data"]`。让插件保存一条数据，重启后检查能否读到它。 |
 | 上传日志中 `MARKET_PLUGIN_ID` 为空 | 工作流读取 `vars.PUMPKIN_MARKET_PLUGIN_ID`。若只建了同名 Secret，在 **Variables** 补填数字 ID，保留令牌密钥，用 **Re-run failed jobs** 重试，无需重发 GitHub 版本。 |
 | 审核步骤提示资料缺失 | 在 Studio 补齐所列项目，再用 **Re-run failed jobs** 继续。 |
 

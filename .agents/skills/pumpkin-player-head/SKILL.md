@@ -47,10 +47,14 @@ async fn set_saved_head(
 - 旧 `SkullOwner.Name` 和 `Id` 对应档案的 `name`、`id`，姓名不是物品显示名。将有效 UUID 按大端顺序拆为四个有符号 32 位整数，写成 `IntArray`。保留已有的其他属性、`texture`、`cape`、`elytra` 和 `model`。前三个字段是资源标识，不能填入纹理 URL。`model` 可为 `slim` 或 `wide`。资料缺失或冲突时保留旧记录，报告需要核对的键。
 - 只复制同版本现成组件时，可从 `get_components().await` 选择 `DataComponent::Profile`，将其 `value` 原样交给 `set_component`。该接口读取**协议组件字节**，解码失败可能静默跳过。不要传入 JSON、NBT 或 Base64 文本字节。`set_custom_data` 只保存插件自定义数据。
 
-## 放置与验收
+## 放置头颅
 
-正常放置会把物品的 `minecraft:profile` 应用到方块实体。修改已放置的头颅时，先核对区块已加载，且位置仍是玩家头颅或墙上的玩家头颅。读取 `world.get_block_entity_nbt(pos)` 返回的未命名 Java 二进制 NBT，保留根 `id = "minecraft:skull"` 和其他字段，合并根节点的 `profile` 后调用 `world.set_block_entity_nbt(pos, &bytes)`。检查结果并复读。这里传递的字节与物品的 `NbtTree` 不通用。单独设置方块状态不会把物品纹理带过去。
+正常放置会把物品的 `minecraft:profile` 应用到方块实体。修改已放置的头颅时，先核对区块已加载，且位置仍是玩家头颅或墙上的玩家头颅。读取 `world.get_block_entity_nbt(pos)` 返回的未命名 Java 二进制 NBT，保留根 `id = "minecraft:skull"` 和其他字段，合并根节点的 `profile` 后调用 `world.set_block_entity_nbt(pos, &bytes)`。写入成功后，再读一次 NBT，检查 `profile` 是否已更新。这里传递的字节与物品的 `NbtTree` 不通用。单独设置方块状态不会把物品纹理带过去。
 
-用有签名和无签名的各一份样本检查菜单、背包、佩戴和展示。分别放到地面和墙上，重载区块或重启，再破坏并检查掉落物的档案和其他组件。让第二名玩家观察，并记录基岩版的实际效果。客户端显示正确和服务端数据往返需要分别验证。
+## 测试
 
-源码核对点包括 [物品接口](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-plugin-host/src/item_stack.rs#L631-L710)、[档案编码](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-data/src/data_component_impl/utility.rs#L1045-L1150)、[头颅方块实体](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-core/src/block/entities/skull.rs#L55-L153)和[方块实体读写](https://github.com/Pumpkin-MC/Pumpkin/blob/42d29bf37/crates/pumpkin-plugin-host/src/world.rs#L1833-L1946)。
+1. 准备两个头颅，一个带纹理签名，一个不带。先看菜单和背包里的贴图，再把头颅戴上或放进展示实体，让另一名玩家也看一下。
+2. 把两种头颅分别放在地上和墙上。重新加载区块或重启服务端，检查贴图有没有变。单独记录基岩版客户端的显示效果。
+3. 打掉头颅，检查掉落物的 `minecraft:profile` 和其他组件。对比放置前后的纹理值和签名，带签名的要原样保留，没签名的不要多出空签名。
+
+相关源码见[物品接口](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-host/src/item_stack.rs#L631-L710)、[档案编码](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-data/src/data_component_impl/utility.rs#L1045-L1150)、[头颅方块实体](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-core/src/block/entities/skull.rs#L55-L153)和[方块实体读写](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-host/src/world.rs#L1833-L1946)。
