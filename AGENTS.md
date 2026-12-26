@@ -34,6 +34,18 @@
 
 更多候选插件可到 [Pumpkin Market](https://market.pumpkinmc.org/) 搜索。
 
+## 按需使用玩家外观技能
+
+迁移 NPC、宠物、头颅菜单或换肤功能时，先判断原插件需要的是固定纹理、随账号更新的皮肤，还是服内实际显示的外观。按下面的入口读取对应 `SKILL.md`。Agent 不支持技能发现时，直接按相对路径读取即可。
+
+| 遇到的任务 | 使用的技能 | 应交付的结果 |
+| --- | --- | --- |
+| 从会话、账号、外置登录、旧配置或皮肤库获取纹理 | [`$pumpkin-skin-source`](.agents/skills/pumpkin-skin-source/SKILL.md) | 记录来源、账号、原始纹理及可选签名，明确缓存、刷新和失败策略。 |
+| 将玩家资料或自定义纹理用于菜单、装备和方块 | [`$pumpkin-player-head`](.agents/skills/pumpkin-player-head/SKILL.md) | 核对物品的 `minecraft:profile` 和方块实体的 `profile`，验证放置、掉落和重启。 |
+| 让 NPC 使用玩家模型，或让宠物显示玩家头颅 | [`$pumpkin-npc-appearance`](.agents/skills/pumpkin-npc-appearance/SKILL.md) | 选择目标接口，分开处理主人、实例与皮肤来源，验证观察者同步和清理。 |
+
+技能以 [Pumpkin `42d29bf37`](https://github.com/Pumpkin-MC/Pumpkin/tree/42d29bf37) 的 Wasm API `0.2.1` 为核对基线。先检查目标 SDK 与宿主的实际能力。插件内共用同一套来源解析，按需传递纹理值和签名。跨插件共享时沿用双方约定的版本化接口，不传递宿主资源句柄。
+
 ## 开始迁移：
 
 正式开始前，须遵守以下约定。遇到会影响核心功能、数据兼容或部署方式的问题时，向 Agent 使用者说明原因和可选建议，再确定如何处理，不要自作主张。

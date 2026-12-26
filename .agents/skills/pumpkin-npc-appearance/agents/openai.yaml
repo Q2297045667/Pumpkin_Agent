@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pumpkin NPC 与宠物外观"
+  short_description: "为 NPC 和宠物选择玩家模型或头颅，核对观察者同步和清理流程"
+  default_prompt: "用 $pumpkin-npc-appearance 检查这个插件的 NPC 模型与宠物外观在目标 Pumpkin 上的实现方式。"
