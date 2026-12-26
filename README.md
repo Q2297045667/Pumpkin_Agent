@@ -24,6 +24,18 @@ Rust Wasm 插件如需接入构建与发布，可直接使用[构建模板](temp
 >
 > 请先核对命令、权限和数据格式，再检查 Wasm 能否覆盖这些操作。若需要第三方插件，请说明用途、是否必需及缺失时的影响，由我确认后再采用。
 
+## 玩家皮肤、头颅与 NPC 迁移
+
+将本仓库的 `.agents/skills/` 一并提供给 Agent。支持技能的工具可用下列名称调用，其他工具直接读取链接中的文件。
+
+- [`$pumpkin-skin-source`](.agents/skills/pumpkin-skin-source/SKILL.md) 识别在线玩家、正版账号、外置登录和固定纹理等来源。[Rust 纹理示例](.agents/skills/pumpkin-skin-source/assets/skin_source.rs)
+- [`$pumpkin-player-head`](.agents/skills/pumpkin-player-head/SKILL.md) 将纹理用于头颅物品，迁移已放置的头颅。[Rust 头颅示例](.agents/skills/pumpkin-player-head/assets/player_head.rs)
+- [`$pumpkin-npc-appearance`](.agents/skills/pumpkin-npc-appearance/SKILL.md) 区分全身玩家模型、宠物展示和装备，检查换肤与实体清理。
+
+例如，可以这样交给 Agent 处理。
+
+> 用 `$pumpkin-skin-source`、`$pumpkin-player-head` 和 `$pumpkin-npc-appearance` 迁移宠物插件。菜单保留旧配置里的固定头颅，跟随宠物显示主人当前的服内皮肤。断网时保留上次外观，收回宠物后不能因查询晚到而重新出现。请核对目标 Wasm 接口，并给出双客户端验收步骤。
+
 ## 如何检查
 
 - **功能与接口。** Rust Wasm 插件用 `pumpkin-plugin-api` 提供的绑定，先在目标服务端加载最小插件，再逐项迁移命令、权限、取消和失败路径。只有 Wasm 无法实现大部分功能时才考虑 Native。

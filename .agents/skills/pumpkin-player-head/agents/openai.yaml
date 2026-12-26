@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pumpkin 玩家头颅"
+  short_description: "将玩家皮肤或旧版头颅数据迁入 Pumpkin 物品与方块实体"
+  default_prompt: "用 $pumpkin-player-head 迁移自定义头颅，核对物品组件和放置后的纹理。"

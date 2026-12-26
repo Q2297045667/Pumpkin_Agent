@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pumpkin 玩家皮肤来源"
+  short_description: "识别并迁移玩家皮肤来源，保留原始纹理、签名与来源信息"
+  default_prompt: "用 $pumpkin-skin-source 核对原插件的皮肤来源，迁移纹理读取、缓存与失败回退。"
