@@ -104,7 +104,7 @@ git log --reverse --format='- %h %s' "${previous_ref}..${current_ref}"
 | 报错 `Expected pumpkin:plugin/metadata@…` | 先核对打包的库是否为插件入口，确认已调用 `register_plugin!`。比较组件导出、锁文件中的 SDK 来源与 `PUMPKIN_WIT_VERSION`。 |
 | 构建通过，宿主报告接口不匹配 | 用 `wasm-tools component wit <组件路径>` 查看实际导入和导出。比对宿主首条加载错误、SDK 锁定版本、Wasm API 和 WASI 版本。 |
 | 停服提示 `Commands of the plugin stay in the command tree` | 宿主会将已注册命令的插件保留到重启。检查停服是否正常完成，替换组件后完整重启并核对加载版本。 |
-| 商店显示 0 权限，插件需要读写数据 | 对照 `Plugin::metadata()`、宿主加载日志和 `pumpkin.toml` 的 `[plugins.overrides.ExamplePlugin]`。按需配置 `allowed_permissions = ["fs.read.data", "fs.write.data"]`，写入后重启复读。 |
+| 商店显示 0 权限，插件需要读写数据 | 对照 `Plugin::metadata()`、宿主加载日志和 `pumpkin.toml` 的 `[plugins.overrides.ExamplePlugin]`。按需配置 `allowed_permissions = ["fs.read.data", "fs.write.data"]`。让插件保存一条数据，重启后检查能否读到它。 |
 | 上传日志中 `MARKET_PLUGIN_ID` 为空 | 工作流读取 `vars.PUMPKIN_MARKET_PLUGIN_ID`。若只建了同名 Secret，在 **Variables** 补填数字 ID，保留令牌密钥，用 **Re-run failed jobs** 重试，无需重发 GitHub 版本。 |
 | 审核步骤提示资料缺失 | 在 Studio 补齐所列项目，再用 **Re-run failed jobs** 继续。 |
 
