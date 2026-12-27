@@ -36,8 +36,10 @@ for link in "$skills"/*; do
     fi
 done
 
+official_skills=()
 for skill in "$module/$skills"/*; do
     is_skill "$skill" || continue
+    official_skills+=("$skill")
     name=${skill##*/}
     link=$skills/$name
     is_upstream_link "$link" && continue
@@ -48,3 +50,6 @@ for skill in "$module/$skills"/*; do
     ln -s -- "$target/$name" "$link"
     git --literal-pathspecs add -- "$link"
 done
+
+python3 -I .github/scripts/update-pumpkin-skills.py "$(git -C "$module" rev-parse HEAD)" "${official_skills[@]}"
+git add -- README.md

@@ -18,7 +18,7 @@ jobs:
         with:
           ref: main
 
-      - name: Update the Pumpkin submodule and skill links
+      - name: Update the Pumpkin submodule, skill links and README
         run: .github/scripts/sync-pumpkin-skills.sh
 
       - name: Push changes to main

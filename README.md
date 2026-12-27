@@ -26,17 +26,34 @@
 
 ## 使用 Pumpkin 官方技能
 
+这些技能用于开发和维护 Pumpkin 服务端。点击技能名可查看本仓库当前引用的官方 `SKILL.md`。
+
+<!-- pumpkin-skills:start -->
+
+| 官方技能 | 中文说明 |
+| --- | --- |
+| [`$pumpkin-contributing`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-contributing/SKILL.md) | 在 Pumpkin 服务端仓库开始任何任务前先读。了解如何核对原版行为、复用现有接口，以及提交前要做哪些测试和自查。 |
+| [`$pumpkin-block-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-block-parity/SKILL.md) | 核对方块能否放置、失去支撑后是否掉落，以及方块形状、相邻方块、红石信号和方块实体如何更新。 |
+| [`$pumpkin-item-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-item-parity/SKILL.md) | 区分对空、对方块和对实体使用物品的流程，检查冷却、消耗、耐久、数据组件和发射器行为。 |
+| [`$pumpkin-mob-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-mob-parity/SKILL.md) | 按原版行为分阶段实现生物。用跟踪清单记录差异，核对 AI 目标、寻路和每刻更新顺序，再逐项验证。 |
+
+<!-- pumpkin-skills:end -->
+
+### 获取与同步
+
 本仓库通过 Git 子模块引用 [Pumpkin 官方技能](https://github.com/Pumpkin-MC/Pumpkin/tree/master/.agents/skills)。克隆时加上 `--recurse-submodules`，或在已有仓库根目录执行以下命令。
 
 ```sh
 git submodule update --init -- .agents/skills/.pumpkin
 ```
 
-`.agents/skills/` 下的符号链接提供官方技能，例如 `$pumpkin-contributing` 和 `$pumpkin-mob-parity`。如果系统不支持符号链接，可直接读取 `.agents/skills/.pumpkin/.agents/skills/` 下的技能。
+初始化后，Agent 可通过 `.agents/skills/` 下的符号链接读取官方技能。如果系统不支持符号链接，可直接读取 `.agents/skills/.pumpkin/.agents/skills/` 下的技能。
 
 Git 子模块固定到整个仓库的一次提交。要让本地子模块工作区只保留 `.agents/`，可执行 `git -C .agents/skills/.pumpkin sparse-checkout set --no-cone '/.agents/'`。
 
-[Sync Pumpkin skills](.github/workflows/sync-pumpkin-skills.yml) 每天北京时间 04:17 检查官方 `master` 的 `.agents/skills/`，也可在 GitHub Actions 手动运行。工作流按包含 `SKILL.md` 的目录增删同名链接，遇到重名时保留本地技能并在日志中提示。只有官方技能内容或链接发生变化时，才会将更新推送到 `main`。
+[Sync Pumpkin skills](.github/workflows/sync-pumpkin-skills.yml) 每天北京时间 04:17 检查官方 `master` 的 `.agents/skills/`，也可在 GitHub Actions 手动运行。工作流根据包含 `SKILL.md` 的目录更新符号链接和上表，有变化时一并推送到 `main`。遇到重名时保留本地技能，上表仍链接到官方原文。
+
+中文说明在[列表生成脚本](.github/scripts/update-pumpkin-skills.py)中维护。新技能尚未补译时，表格会先显示官方原文。
 
 ## 玩家皮肤、头颅与 NPC 迁移
 
