@@ -2,6 +2,7 @@
 
 这套模板为已有的 Pumpkin Rust 插件添加本地构建、拉取请求检查和 GitHub 发布流程。
 适用于单个 Cargo 包，也可在 Cargo 工作区中选择一个插件包。
+
 插件须能构建为 `wasm32-wasip3` 组件。模板默认检查 `pumpkin:plugin/metadata@0.2.1`，对应 [Pumpkin 0.3.1 的迁移示例](../../docs/plugin-migration.md)。
 每次成功构建生成供服主安装的 `<插件名>.wasm` 和用于检查下载内容的 `SHA256SUMS`。
 
@@ -15,7 +16,9 @@
    cp -Ri "$template/.github/." .github/
    ```
 
-2. 在目标仓库的 `.github/plugin.env` 中填写 Cargo 包名和发布文件名。脚本会用 `CARGO_PACKAGE` 匹配 `[package].name`，并查找该包唯一的 `cdylib` 库目标，可以保留已有的 `[lib].name`。插件仓库须提交 `Cargo.lock`，供 `--locked` 构建使用。下面的配置会把 `example-plugin` 发布为 `ExamplePlugin.wasm`。[模板配置文件](.github/plugin.env)
+2. 在目标仓库的 `.github/plugin.env` 中填写 Cargo 包名和发布文件名。脚本会用 `CARGO_PACKAGE` 匹配 `[package].name`，并查找该包唯一的 `cdylib` 库目标，可以保留已有的 `[lib].name`。
+
+3. 插件仓库须提交 `Cargo.lock`，供 `--locked` 构建使用。下面的配置会把 `example-plugin` 发布为 `ExamplePlugin.wasm`。[模板配置文件](.github/plugin.env)
 
    ```sh
    CARGO_PACKAGE=example-plugin
@@ -25,15 +28,19 @@
 
    `PLUGIN_NAME` 以字母或数字开头，可包含字母、数字、点、下划线和连字符。商店条目的名称默认与它一致。如果商店名称包含空格或与文件名不同，在同一文件中另加一行 `MARKET_PLUGIN_NAME='Example Plugin'`。
 
-3. 在插件的 `[dependencies]` 或工作区的 `[workspace.dependencies]` 中选择与宿主配套的 SDK。下面的依赖固定到 [Pumpkin `7e06dabc2`](https://github.com/Pumpkin-MC/Pumpkin/tree/7e06dabc2)，在 `Cargo.lock` 中核对 `0.3.1+26.4.1-26.70` 和 Git 提交。通过 `pumpkin_plugin_api::register_plugin!(ExamplePlugin)` 导出，构建时由 Cargo 获取 SDK，无需另行检出 Pumpkin 或复制 `wit/`。
+4. 在插件的 `[dependencies]` 或工作区的 `[workspace.dependencies]` 中选择与宿主配套的 SDK。通过 `pumpkin_plugin_api::register_plugin!(ExamplePlugin)` 导出，构建时由 Cargo 获取 SDK，无需另行检出 Pumpkin 或复制 `wit/`。
 
+固定到 [Pumpkin `7e06dabc2`](https://github.com/Pumpkin-MC/Pumpkin/tree/7e06dabc2)：
    ```toml
    pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = "7e06dabc26eec3233cf2480e1c54fbecb8078135" }
    ```
-
+使用最新正式发布版本：
+   ```toml
+   pumpkin-plugin-api = "0.3.0"
+   ```
    仍需维护旧宿主时，可沿用 `pumpkin-plugin-api = "=0.3.0"`（锁定 `0.3.0+26.4-26.70`），并在 `.github/plugin.env` 中设置 `PUMPKIN_WIT_VERSION=0.2.0`。此变量只检查组件实际导出的版本。升级 SDK 需修改 Cargo 清单并更新锁文件。
 
-4. 在 `Plugin::metadata()` 返回的 `PluginMetadata` 中读取 `PUMPKIN_PLUGIN_VERSION`。手动发布 `1.2.3` 时，服务端加载日志也会显示 `1.2.3`。本地未设置环境变量时使用 Cargo 包版本。
+5. 在 `Plugin::metadata()` 返回的 `PluginMetadata` 中读取 `PUMPKIN_PLUGIN_VERSION`。手动发布 `1.2.3` 时，服务端加载日志也会显示 `1.2.3`。本地未设置环境变量时使用 Cargo 包版本。
 
    ```rust
    version: option_env!("PUMPKIN_PLUGIN_VERSION")
@@ -43,7 +50,8 @@
 
 ## 本地构建
 
-CI 使用 Rust `1.100.1`、WASI SDK `35.0` 和 `wasm-tools 1.264.0`。本地需要 Bash、`jq`、`awk`、`sha256sum`，并把同版本的 `wasm-tools` 放入 `PATH`。以下命令适用于有 GNU coreutils 的 Linux 环境，从目标插件仓库根目录执行。有 C/C++ 依赖时，将 `/opt/wasi-sdk` 换成 WASI SDK 的实际安装位置。[工作流与工具链下载地址](.github/workflows/build.yml)
+CI 使用 Rust `1.100.1`、WASI SDK `35.0` 和 `wasm-tools 1.264.0`。本地需要 Bash、`jq`、`awk`、`sha256sum`，并把同版本的 `wasm-tools` 放入 `PATH`。
+以下命令适用于有 GNU coreutils 的 Linux 环境，从目标插件仓库根目录执行。有 C/C++ 依赖时，将 `/opt/wasi-sdk` 换成 WASI SDK 的实际安装位置。[工作流与工具链下载地址](.github/workflows/build.yml)
 
 ```sh
 export RUSTUP_TOOLCHAIN=1.100.1
@@ -57,7 +65,9 @@ bash .github/scripts/build.sh
 (cd target/release-assets && sha256sum -c SHA256SUMS)
 ```
 
-示例配置下，最后一条命令应输出 `ExamplePlugin.wasm: OK`。[构建脚本](.github/scripts/build.sh) 检查格式，在 `rustc --print host-tuple` 指定的本机目标运行库单元测试，再对 `wasm32-wasip3` 运行 Clippy 和 release 编译。脚本用 `wasm-tools validate` 验证组件，检查 WASI 导入是否属于 0.3，并比对组件的 `pumpkin:plugin/metadata` 导出与 `PUMPKIN_WIT_VERSION`。即使指定了其他 Cargo 输出目录，附件也在插件仓库根目录的 `target/release-assets/`。
+示例配置下，最后一条命令应输出 `ExamplePlugin.wasm: OK`。[构建脚本](.github/scripts/build.sh) 检查格式，在 `rustc --print host-tuple` 指定的本机目标运行库单元测试，再对 `wasm32-wasip3` 运行 Clippy 和 release 编译。
+
+脚本用 `wasm-tools validate` 验证组件，检查 WASI 导入是否属于 0.3，并比对组件的 `pumpkin:plugin/metadata` 导出与 `PUMPKIN_WIT_VERSION`。即使指定了其他 Cargo 输出目录，附件也在插件仓库根目录的 `target/release-assets/`。
 
 将其中的 `.wasm` 放入目标测试服的 `plugins/` 目录，核对加载日志中的名称和版本，再执行插件提供的一项操作。所需宿主权限由插件元数据声明，测试服须按实际用途授权。对带独立 Web UI 的项目，另行打包前端资源。模板的正式版与商店流程会核对附件列表，默认只接受组件和校验文件。
 
@@ -67,11 +77,13 @@ bash .github/scripts/build.sh
 | --- | --- | --- |
 | [Build](.github/workflows/build.yml) | 提交拉取请求 | 只读构建检查，两个文件可从该次运行的 `plugin-wasm` 工件下载，保留 7 天。 |
 | [Nightly](.github/workflows/nightly.yml) | 推送到任一分支 | 以本次推送的最后一个提交构建 GitHub 预发布版，标签为 `nightly-YYYY-MM-DD-<提交前12位>`，日期取 UTC。 |
-| [Releases](.github/workflows/release.yml) | 在 **Actions → Releases → Run workflow** 选择默认分支并输入版本号 | `1.2.3` 和 `v1.2.3` 都会发布正式版 `v1.2.3`。默认仅发布到 GitHub。 |
+| [Releases](.github/workflows/release.yml) | 在 **Actions → Releases → Run workflow** 手动触发 | `1.2.3` 和 `v1.2.3` 都会发布正式版 `v1.2.3`。默认仅发布到 GitHub。 |
 
 ### 随构建附上提交更新记录
 
-模板生成的 GitHub 发布说明包含本次构建的提交链接。按迁移指南交付更新记录时，可在目标项目的构建摘要或发布说明中追加本次包含的提交短哈希和标题。多次提交一起推送时，Nightly 可取推送前后两个提交之间的记录，正式版可取上一正式版标签到本次提交之间的记录。下面的命令适用于本地已有这两个版本历史的仓库，把占位值替换为实际提交或标签。
+模板生成的 GitHub 发布说明包含本次构建的提交链接。按迁移指南交付更新记录时，可在目标项目的构建摘要或发布说明中追加本次包含的提交短哈希和标题。多次提交一起推送时，Nightly 可取推送前后两个提交之间的记录，正式版可取上一正式版标签到本次提交之间的记录。
+
+下面的命令适用于本地已有这两个版本历史的仓库，把占位值替换为实际提交或标签。
 
 ```sh
 previous_ref='<上一次推送的提交或上一正式版标签>'
@@ -94,7 +106,9 @@ git log --reverse --format='- %h %s' "${previous_ref}..${current_ref}"
 
 发布前检查源码链接和更新日志。[上传脚本](.github/scripts/publish-market.sh) 将 GitHub Release 链接和 SHA-256 写入更新日志，并据此识别重复上传。私有仓库的链接对普通玩家不可用。若要提供双语日志，首次上传前调整脚本中的 `notes`，保留校验和，同一版本重试时保持内容一致。
 
-在 **Releases** 勾选商店上传，已有正式版可用相同版本号补传。[工作流](.github/workflows/release.yml) 下载原附件、核对 SHA-256 并上传至 `stable`。对照 Studio 的版本、API 和原始文件校验和，记录审核状态。草稿或被退回的条目在资料齐备后提交审核。`under_review` 时跳过重复送审属正常，`published` 才表示公开上架。
+在 **Releases** 勾选商店上传，已有正式版可用相同版本号补传。[工作流](.github/workflows/release.yml) 下载原附件、核对 SHA-256 并上传至 `stable`。
+
+对照 Studio 的版本、API 和原始文件校验和，记录审核状态。草稿或被退回的条目在资料齐备后提交审核。`under_review` 时跳过重复送审属正常，`published` 才表示公开上架。
 
 ## 常见问题
 

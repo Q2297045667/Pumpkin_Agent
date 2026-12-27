@@ -4,6 +4,8 @@
 
 ## 准备工作
 
+- 阅读本指南的全部 `README.md` 说明，这个说明既是给人类阅读的也是给 Agent，可以当作是 `AGENTS.md`。
+
 - 先确认使用者要部署的服务端。未指定版本而要求跟进最新 Pumpkin 时，获取官方 `master` 分支。
 
 - 如果需要迁移 API 版本按[实际插件升级步骤](docs/plugin-migration.md)检查、Minecraft 协议、WIT、SDK 来源和锁文件。
