@@ -76,5 +76,5 @@ wasm-tools component wit --no-docs target/release-assets/VEssentials.wasm |
 
 两个插件能在同一台测试服上加载。控制台能查看命令帮助、重载语言包，执行仅限玩家使用的命令时会收到拒绝提示。重启后，自定义译文仍然生效。
 
-另用临时插件加载[翻译模板](../templates/wasm-i18n/README.md)和[头颅示例](../.agents/skills/pumpkin-player-head/SKILL.md)。中英文译文都能查到。带签名和不带签名的纹理属性写入头颅后，都能原样读回。
+另用临时插件加载[翻译模板](../templates/plugin-i18n/README.md)和[头颅示例](../.agents/skills/pumpkin-player-head/SKILL.md)。中英文译文都能查到。带签名和不带签名的纹理属性写入头颅后，都能原样读回。
 
