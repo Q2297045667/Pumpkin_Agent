@@ -9,7 +9,7 @@
 - 如果需要迁移 API 版本按[实际插件升级步骤](docs/plugin-migration.md)检查、Minecraft 协议、WIT、SDK 来源和锁文件。
 
 - 插件加载接口选择，优先使用 Rust `wasm32-wasip3`，接入 Wasm，仅在 Wasm 无法覆盖大部分功能时才考虑 Native，如果只有部分接口不适用或无法满足插件要求时应向使用者说明。
-  - **Wasm** 从 [SDK](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-plugin-api)、[WIT](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-plugin-wit) 获取接口信息，列出与原插件使用的 API 对应列表。
+  - **Wasm** 从 [SDK](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-api)、[WIT](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-wit) 获取接口信息，列出与原插件使用的 API 对应列表。
   - **Native** Native WIT 可复用 SDK 和 WIT 接口，编译为目标平台动态库。当需要 Rust ABI 直接对接核心时才需要核对 [`PLUGIN_API_VERSION`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-core/src/plugin/mod.rs)。
 
 - 查阅与所选接口、语言和原插件平台相关的文档。文档示例与目标版本有出入时，以对应的接口定义、Pumpkin 实现和实际的结果为准。
