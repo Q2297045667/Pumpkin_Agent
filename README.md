@@ -24,6 +24,20 @@
 >
 > 请以一条原插件的命令或交互为起点，核对权限、事件取消和数据读写，在旧数据副本上验证升级与回滚。若需要第三方插件，请说明用途、是否必需及缺失时的影响，由我确认后再采用。
 
+## 使用 Pumpkin 官方技能
+
+本仓库通过 Git 子模块引用 [Pumpkin 官方技能](https://github.com/Pumpkin-MC/Pumpkin/tree/master/.agents/skills)。克隆时加上 `--recurse-submodules`，或在已有仓库根目录执行以下命令。
+
+```sh
+git submodule update --init -- .agents/skills/.pumpkin
+```
+
+`.agents/skills/` 下的四个目录链接分别提供 `$pumpkin-contributing`、`$pumpkin-block-parity`、`$pumpkin-item-parity` 和 `$pumpkin-mob-parity`。如果系统不支持符号链接，可直接读取 `.agents/skills/.pumpkin/.agents/skills/` 下的技能。
+
+Git 子模块固定到整个仓库的一次提交。要让本地子模块工作区只保留 `.agents/`，可执行 `git -C .agents/skills/.pumpkin sparse-checkout set --no-cone '/.agents/'`。
+
+维护者可用 `git submodule update --remote -- .agents/skills/.pumpkin` 跟进上游 `master`，核对技能链接后提交子模块指针的变更。
+
 ## 玩家皮肤、头颅与 NPC 迁移
 
 将本仓库的 `.agents/skills/` 一并提供给 Agent。支持技能的工具可用下列名称调用，其他工具直接读取链接中的文件。

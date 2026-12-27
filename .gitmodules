@@ -1,0 +1,5 @@
+[submodule "pumpkin"]
+	path = .agents/skills/.pumpkin
+	url = https://github.com/Pumpkin-MC/Pumpkin.git
+	branch = master
+	shallow = true
