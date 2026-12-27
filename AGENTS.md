@@ -1,26 +1,34 @@
 # Pumpkin 插件迁移指南
 
-先在测试服上跑一遍原插件，记下玩家用的命令和看到的结果。迁到 Pumpkin 后，用同样的方法再测一次。把安装、使用、数据迁移和维护方法写进插件文档。
+> 本指南是为哪些想要迁移到 Pumpkin 但是苦于没有对应的插件和哪些没有开发能力的服务器管理员提供的临时解决方案，利用 AI Agent 快速迁移到 Pumpkin 的 WIT 接口。
 
 ## 准备工作
 
-- 先确认使用者要部署的服务端。未指定版本而要求跟进最新 Pumpkin 时，获取官方 `master` 提交并记下完整 SHA。按[实际插件升级步骤](docs/plugin-migration.md)核对宿主、Minecraft 协议、WIT、SDK 来源和锁文件。本文示例使用 [Pumpkin `7e06dabc2`](https://github.com/Pumpkin-MC/Pumpkin/tree/7e06dabc2)，Rust SDK `0.3.1+26.4.1-26.70`，WIT `pumpkin:plugin@0.2.1`。如果项目还要支持旧版服务端，也要在旧版上测试。
-  - **Wasm** 优先用 Rust `wasm32-wasip3`。从 [SDK](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-api/src/lib.rs)、[WIT](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-wit/v0.2/plugin.wit) 追到宿主实现。v0.1 已移除。宿主先按 `metadata@0.2.x` 筛选，仍需加载实际组件验证导入和回调。
-  - **Native** 仅在 Wasm 无法覆盖大部分功能时评估，先说明部署平台、信任边界和接口缺口。Native WIT 复用 SDK 和 WIT 接口，编译为目标平台动态库。传统 Rust ABI 直接对接核心，才需要核对 [`PLUGIN_API_VERSION`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-core/src/plugin/mod.rs#L67)（本次为 `17`）。两者均在服务端进程内运行。
+- 先确认使用者要部署的服务端。未指定版本而要求跟进最新 Pumpkin 时，获取官方 `master` 分支。
 
-- 查阅与所选接口、语言和原插件平台相关的文档。文档示例与目标版本有出入时，以对应提交的接口定义、宿主实现和实际运行结果为准。
+- 如果需要迁移 API 版本按[实际插件升级步骤](docs/plugin-migration.md)检查、Minecraft 协议、WIT、SDK 来源和锁文件。
+
+- 插件加载接口选择，优先使用 Rust `wasm32-wasip3`，接入 Wasm，仅在 Wasm 无法覆盖大部分功能时才考虑 Native，如果只有部分接口不适用或无法满足插件要求时应向使用者说明。
+  - **Wasm** 从 [SDK](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-plugin-api)、[WIT](https://github.com/Pumpkin-MC/Pumpkin/tree/master/crates/pumpkin-plugin-wit) 获取接口信息，列出与原插件使用的 API 对应列表。
+  - **Native** Native WIT 可复用 SDK 和 WIT 接口，编译为目标平台动态库。当需要 Rust ABI 直接对接核心时才需要核对 [`PLUGIN_API_VERSION`](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-core/src/plugin/mod.rs)。
+
+- 查阅与所选接口、语言和原插件平台相关的文档。文档示例与目标版本有出入时，以对应的接口定义、Pumpkin 实现和实际的结果为准。
   - [Pumpkin Plugin Knowledge Base](https://book.vypal.me/)：查阅 Wasm 插件接口、版本差异和使用示例。
   - [Pumpkin 官方插件开发文档](https://docs.pumpkinmc.org/plugin-dev/introduction)：查阅各语言的开发入口、项目结构和构建方式。
   - [从 Bukkit 迁移至 Pumpkin](https://docs.pumpkinmc.org/plugin-dev/migrating-from-bukkit/)：查阅命令、事件、GUI、配置与数据存储的迁移示例。
   - 其他语言的官方插件示例：[C](https://github.com/Pumpkin-MC/pumpkin-api-c)、[C#](https://github.com/Pumpkin-MC/pumpkin-api-cs)、[D](https://github.com/Pumpkin-MC/pumpkin-api-d)、[GO](https://github.com/Pumpkin-MC/pumpkin-api-go)、[Kotlin](https://github.com/Pumpkin-MC/pumpkin-api-kt)、[Python](https://github.com/Pumpkin-MC/pumpkin-api-py)、[Rust](https://github.com/Pumpkin-MC/pumpkin-plugin-examples)、[TypeScript](https://github.com/Pumpkin-MC/pumpkin-api-ts)、[Zig](https://github.com/Pumpkin-MC/pumpkin-api-zig)、[WIT](https://github.com/Pumpkin-MC/pumpkin-plugin-wit)
 
-- 分析原插件的项目类型和详细功能。先确认它运行在 [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) 服务端、[Vine](https://github.com/Pumpkin-MC/Vine) 代理端还是同时两端，再从入口、命令、事件监听器和数据读写代码追踪实际行为。列出核心功能、权限节点、前置依赖、配置项、数据文件和数据库类型。关键行为含糊时，在原平台运行一次，记录操作步骤与结果，供迁移后对照。
+- 分析原插件的项目类型和详细功能。
+  先确认它运行在 [Pumpkin](https://github.com/Pumpkin-MC/Pumpkin) 服务端、[Vine](https://github.com/Pumpkin-MC/Vine) 代理端还是同时两端，再从入口、命令、事件监听器和数据读写代码追踪实际行为。
+
+  列出核心功能、权限节点、前置依赖、配置项、数据文件和数据库类型。关键行为含糊时，在原平台运行一次，记录操作步骤与结果，供迁移后对照。
 
 ## 规划迁移
 
-为每项功能写出原有行为、需要使用的 Pumpkin 接口、所需依赖和测试方法。先迁移一个核心功能，从命令或事件入口开始直到玩家使用。涉及数据库时需要核对数据库兼容性。
+为每项功能写出原有行为、需要使用的 Pumpkin 接口、所需依赖和测试方法。
+先迁移一个核心功能，从命令或事件入口开始直到玩家使用。涉及数据库时需要核对数据库兼容性。
 
-**最终确定使用哪些第三方插件前，须询问 Agent 使用者** 并说明每项依赖解决什么问题、是否必需，以及缺失时会影响哪些功能。找不到合适替代品时，简单且独立的功能可在许可允许的范围内嵌入插件；复杂功能应先查阅文档，再与使用者确定方案。
+**插件依赖**：最终确定使用哪些第三方插件前，须询问 Agent 使用者，并说明每项依赖解决什么问题、是否必需，以及缺失时会影响哪些功能。找不到合适替代品时，简单且独立的功能可在许可允许的范围内嵌入插件；复杂功能应先查阅文档，再与使用者确定方案。
 
 | 原插件的需求 | 候选插件与核对重点 |
 | --- | --- |
@@ -36,52 +44,66 @@
 
 ## 按需使用玩家外观技能
 
-迁移 NPC、宠物、头颅菜单或换肤功能时，先判断原插件需要的是固定纹理、随账号更新的皮肤，还是服内实际显示的外观。按下面的入口读取对应 `SKILL.md`。Agent 不支持技能发现时，直接按相对路径读取即可。
+迁移 NPC、宠物、头颅菜单或换肤功能时，先判断原插件需要的是固定纹理、随账号更新的皮肤，还是服内实际显示的外观。按下面的入口读取对应 `SKILL.md`。
+Agent 不支持技能发现时，直接按相对路径读取即可。
 
-| 要做什么 | 使用的技能 | 测试时看什么 |
+| 需要什么 | 使用的技能 | 测试方式 |
 | --- | --- | --- |
-| 从会话、账号、外置登录、旧配置或皮肤库获取纹理 | [`$pumpkin-skin-source`](.agents/skills/pumpkin-skin-source/SKILL.md) | 记录账号、来源、纹理原值和签名。换肤后检查缓存是否刷新，断网后看显示哪张皮肤。 |
-| 将玩家资料或自定义纹理用于菜单、装备和方块 | [`$pumpkin-player-head`](.agents/skills/pumpkin-player-head/SKILL.md) | 放置、重启和破坏后，对比物品的 `minecraft:profile` 和方块实体的 `profile`。 |
-| 让 NPC 使用玩家模型，或让宠物显示玩家头颅 | [`$pumpkin-npc-appearance`](.agents/skills/pumpkin-npc-appearance/SKILL.md) | 按模型选择接口，分清主人、实体和皮肤来源。让另一名玩家观察换肤和收回宠物的过程。 |
+| 从会话、账号、外置登录、旧配置或皮肤库获取纹理 | [`pumpkin-skin-source`](.agents/skills/pumpkin-skin-source/SKILL.md) | 记录账号、来源、纹理原值和签名。换肤后检查缓存是否刷新，断网后看显示哪张皮肤。 |
+| 将玩家资料或自定义纹理用于菜单、装备和方块 | [`pumpkin-player-head`](.agents/skills/pumpkin-player-head/SKILL.md) | 放置、重启和破坏后，对比物品的 `minecraft:profile` 和方块实体的 `profile`。 |
+| 让 NPC 使用玩家模型，或让宠物显示玩家头颅 | [`pumpkin-npc-appearance`](.agents/skills/pumpkin-npc-appearance/SKILL.md) | 按模型选择接口，分清主人、实体和皮肤来源。让另一名玩家观察换肤和收回宠物的过程。 |
 
-涉及原始包时另查宿主版本和客户端协议，Java 26.4 与 26.4.1 在 WIT 中都可能显示为 `V264`。插件内共用同一套来源解析，按需传递纹理值和签名。跨插件共享时沿用双方约定的版本化接口，不传递宿主资源句柄。
+涉及原始包时另查宿主版本和客户端协议，Java 26.4 与 26.4.1 在 WIT 中都可能显示为 `V264`。
+插件内共用同一套来源解析，按需传递纹理值和签名。跨插件共享时沿用双方约定的版本化接口，不传递宿主资源句柄。
 
 ## 开始迁移
 
 如果改动会影响核心功能、旧数据或部署方式，先向使用者说明原因和可选方案，确认后再改。
 
-- **Rust Wasm 绑定。** 以实际的 `Cargo.toml`、`Cargo.lock` 和插件入口为起点。已有 SDK 项目先换依赖并编译，依据报错和行为差异修改。手写绑定项目用 `pumpkin-plugin-api` 实现 `Plugin`，通过 `pumpkin_plugin_api::register_plugin!` 导出。命令、事件、调度和 IPC 迁完后清理重复的 Pumpkin `wit/`、`wit_bindgen::generate!`、手写导出及其专用依赖。保留其他 WIT 接口、配置、翻译和资源生成步骤。工作区和 IPC 客户端应共用同一来源的 SDK。
+- **Rust Wasm 绑定**：以实际的 `Cargo.toml`、`Cargo.lock` 和插件入口为起点。优先使用官方发布的 SDK，尽量避免手写或者在项目目录拉一坨大的。
+手写绑定项目用 `pumpkin-plugin-api` 实现 `Plugin`，通过 `pumpkin_plugin_api::register_plugin!` 导出。
+命令、事件、调度和 IPC 迁完后清理重复的 Pumpkin `wit/`、`wit_bindgen::generate!`、手写导出及其专用依赖。保留其他 WIT 接口、配置、翻译和资源生成步骤。
 
-- **结构与生命周期。** 按需拆分命令、事件、业务逻辑、配置、存储和第三方集成。`new()` 和 `metadata()` 同步执行，`metadata()` 只返回元数据，不调用宿主接口或读写文件。在 `on_load` 中读取数据、注册权限和监听器，等待 `ctx.register_command(...).await` 完成。`on_unload` 要能清理只初始化了一部分的资源和定时任务。为每个函数编写文档，写明用途，并按需说明参数、返回值、副作用和失败结果。复杂分支可就近注释，例如说明事件取消后为何要退款。
+- **结构与生命周期**：按需拆分命令、事件、业务逻辑、配置、存储和第三方集成。`new()` 和 `metadata()` 同步执行，`metadata()` 只返回元数据，不调用宿主接口或读写文件。
+在 `on_load` 中读取数据、注册权限和监听器，等待 `ctx.register_command(...).await` 完成。`on_unload` 要能清理只初始化了一部分的资源和定时任务。
+为每个函数编写文档，写明用途，并按需说明参数、返回值、副作用和失败结果。复杂分支可就近注释，例如说明事件取消后为何要退款。
 
-- **依赖版本。** 先看依赖是否稳定、是否兼容目标环境，再选较新的版本，最后比较性能。比如 Rust 项目需要解析 JSON 时，可以考虑 `sonic-rs`。
+- **依赖版本**：先检查依赖是否稳定、是否兼容目标环境，再选较新的版本，最后比较性能。比如 Rust 项目需要解析 JSON 时，可以考虑 `sonic-rs` 等高性能的依赖。
 
-- **测试与工具。** 单元测试优先使用插件的实现语言。Rust 插件可用 `#[test]` 覆盖余额计算、冷却判定和旧记录解析，将适用的检查接入项目。用 `rustfmt` 检查格式、Clippy 检查代码、`typos-cli` 检查拼写、`cargo-machete` 排查闲置依赖。调查内存分配时，可在支持的本地目标上选用 `cargo-heaptrack`。
+- **测试与工具**：单元测试优先使用插件的实现语言。Rust 插件可用 `#[test]` 覆盖余额计算、冷却判定和旧记录解析，将适用的检查接入项目。用 `rustfmt` 检查格式、Clippy 检查代码、`typos-cli` 检查拼写、`cargo-machete` 排查闲置依赖。
+调查内存分配时，可在支持的本地目标上选用 `cargo-heaptrack`。
 
-- **性能与游戏 tick。** 将慢查询和大文件读写安排在宿主支持的异步接口或后台任务中，避免拖慢游戏 tick。能否使用多线程取决于目标运行时。并行处理时仍须保持事件与存储操作的顺序，尤其要避免两次并发操作重复扣款。优化前后用同一份数据比较耗时和内存占用。
+- **性能与游戏 tick**：将慢查询和大文件读写安排在宿主支持的异步接口或后台任务中，避免拖慢游戏 tick。能否使用多线程取决于目标运行时。并行处理时仍须保持事件与存储操作的顺序，尤其要避免两次并发操作重复扣款。优化前后用同一份数据比较耗时和内存占用。
 
-- **插件间 API。** 功能有明确的联动需求时，可通过目标宿主支持的接口供其他插件调用，记录接口版本、参数、返回值和失败条件。例如 [PVault 消费端](https://github.com/Q2297045667/PVault/blob/c485b521eeb56b38016765533de965be73024b15/examples/ipc-consumer/src/lib.rs#L25-L52) 同时依赖 Cargo 客户端库和运行中的服务提供方。必需插件用其元数据名称写入 `PluginMetadata.dependencies`。可选联动另测提供方缺失、停用、版本不兼容和返回错误。
+- **虚拟数据包**：如果不需要修改实际内容（如菜单、NPC、Anti-Xray）等不需要和原有的存档或者物品交互的插件时尽量使用虚拟数据包发包的方式实现，以避免出现将菜单内的物品拿出 GUI 刷物品的 bug，并注意网络流量和性能损耗。
 
-- **命令、事件与网络。** 优先使用 Pumpkin 的命令、传送、物品和 GUI 等高层 API，确需收发数据包时使用 Pumpkin 自带的网络接口。保留命令名、别名、参数补全、权限检查及控制台支持。用 `CommandNode` 构建命令树时，在可选参数前后都挂接执行器。`ctx.register_event_handler` 同步注册，优先级决定顺序，`blocking = true` 才可修改事件。只在回调内使用 `EventRef`，先查取消状态，再检查 `event.set(...)` 或 `event.update(...)` 的结果。跨 `.await` 释放锁和可变借用，恢复后复核会话、世界与操作是否仍有效。按原插件的事件顺序处理取消与失败，特别核对余额、物品和冷却状态。
+- **插件间 API**：功能有明确的联动需求时，可通过目标宿主支持的接口供其他插件调用，记录接口版本、参数、返回值和失败条件。
+例如 [PVault 消费端](https://github.com/vyPal/PVault/tree/master/examples/ipc-consumer) 同时依赖 Cargo 客户端库和运行中的服务提供方。必需插件用其元数据名称写入 `PluginMetadata.dependencies`。可选联动另测提供方缺失、停用、版本不兼容和返回错误等。
 
-- **配置与数据。** 新插件使用所属语言的常用配置（如 Rust 可使用 TOML），为有变化的配置项列出旧键、新键、单位和填写示例。按内容区分设置与玩家数据。例如，传送冷却时长属于设置，旧 `config.yml` 内的传送点、领地和余额属于待迁移数据。为新插件的玩家数据选择新存储时优先使用 SQLite，沿用旧库时遵循原插件的后端和结构。
+- **命令、事件与网络**：优先使用 Pumpkin 的命令、传送、物品和 GUI 等高层 API，需收发数据包时使用 Pumpkin 自带的网络接口。保留命令名、别名、参数补全、权限检查及控制台支持。
 
-- **玩家语言。** 为插件使用基于文件驱动的独立的翻译命名空间，优先用 Pumpkin 的翻译和文本接口提供 `en_us` 与 `zh_cn`。命令帮助、成功和错误提示按玩家客户端语言显示，为控制台及缺失译文指定回退语言。用含玩家名、金额等替换参数的消息检查显示效果。使用文件保存译文时，可参考本仓库的 JSON 模板和读取示例。[i18n 模板](templates/wasm-i18n/README.md) · [当前翻译接口](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-wit/v0.2/i18n.wit)
+- **配置与数据**：新插件使用所属语言的常用配置（如 Rust 可使用 TOML），为有变化的配置项列出旧键、新键、单位和填写示例。按内容区分设置与玩家数据。例如，传送冷却时长属于设置，旧 `config.yml` 内的传送点、领地和余额属于待迁移数据。为新插件的玩家数据选择新存储时优先使用 SQLite，沿用旧库时遵循原插件的后端和结构。
 
-- **Web UI。** 原插件附带前端时，优先复用原前端，让迁移后的后端继续支持页面使用的请求路径、数据字段和身份验证方式。将前端和插件本体分开打包发布，并标明配套版本。例如，管理页面允许编辑传送点时，用原页面打开一个旧传送点，保存新坐标，刷新后再到游戏中传送并核对落点。
+- **玩家语言**：为插件使用基于文件驱动的独立的翻译命名空间，优先用 Pumpkin 的翻译和文本接口提供 `en_us` 与 `zh_cn`。命令帮助、成功和错误提示按玩家客户端语言显示，为控制台及缺失译文指定回退语言。用含玩家名、金额等替换参数的消息检查显示效果。使用文件保存译文时，可参考本仓库的 JSON 模板和读取示例。[i18n 模板](templates/wasm-i18n/README.md) · [当前翻译接口](https://github.com/Pumpkin-MC/Pumpkin/blob/master/crates/pumpkin-plugin-wit/v0.2/i18n.wit)
 
-- **接口缺口。** 若缺口影响核心功能、数据兼容或部署方式，列出受影响的操作及可选方案，与使用者确认后再调整范围。可以延期的非核心功能应保留关联数据，并记录缺少的接口和当前可用的替代操作。
+- **Web UI**：原插件附带前端时，优先询问使用者复用原前端还是全新制作，让迁移后的后端继续支持页面使用的请求路径、数据字段和身份验证方式。将前端和插件本体分开打包发布，并标明配套版本。
+例如，管理页面允许编辑传送点时，用原页面打开一个旧传送点，保存新坐标，刷新后再到游戏中传送并核对落点。
+
+- **API 缺口**：若缺口影响核心功能、数据兼容或部署方式，列出受影响的操作及可选方案，与使用者确认后再调整范围。可以延期的非核心功能应保留关联数据，并记录缺少的接口和当前可用的替代操作。
 
 ## 数据兼容
 
-为每种承诺支持的格式准备旧插件生成的样本或脱敏副本。记录旧插件版本、数据位置、后端数据库（如 SQLite、MySQL、PostgreSQL）、文件格式（如 YAML、JSON、NBT）、表前缀、结构版本和关键字段。逐项核对玩家 UUID、世界标识、坐标与朝向、金额精度、时间单位及记录间的引用。遇到未知版本、世界或身份，保留原始值，并在报告中标出来源表名或文件名、记录标识和失败原因，供服主定位。
+在遇到一些使用数据库等插件时需要先询问使用者是否需要兼容原有的数据库数据，并为每种承诺支持的格式准备旧插件生成的样本或脱敏副本。
+
+记录旧插件版本、数据位置、后端数据库（如 SQLite、MySQL、PostgreSQL）、文件格式（如 YAML、JSON、NBT）、表前缀、结构版本和关键字段。
+逐项检查玩家 UUID、世界标识、坐标与朝向、金额精度、时间单位及记录间的引用。遇到未知版本、世界或身份，保留原始值，并在报告中标出来源表名或文件名、记录标识和失败原因，供服主定位。
 
 先问清切换后哪些服务端还要读写数据库。新旧插件共用原库时，保留旧字段的含义和约束。比如给表加了必填列，就用旧插件原来的插入语句写一条记录，看看新旧插件能否正常读写。
 
-| 数据怎么迁 | 怎么测试 |
+| 数据迁移 | 测试方式 |
 | --- | --- |
-| 新旧插件继续使用原库 | 在同一份数据库副本上，用旧插件写一条记录，再用新插件读取、修改。重启后，用两个插件分别读取，检查是否都能看到新值。允许多服同时写入时，再让两台服务器同时修改同一条记录，检查最后保存的值。 |
-| 一次性无损导入，随后使用新存储 | 在临时目标中导入，核对记录数、关键引用及适用的汇总值（如余额总额）。模拟中断并重试，再完整运行一次，核对是否重复建档、增加余额或发放物品。 |
+| 兼容原有数据库 | 在同一份数据库副本上，用旧插件写一条记录，再用新插件读取、修改。重启后，用两个插件分别读取，检查是否都能看到新值。允许多服同时写入时，再让两台服务器同时修改同一条记录，检查最后保存的值。 |
+| 一次性导入/导出 | 在临时目标中导入，核对记录数、关键引用及适用的汇总值（如余额总额）。模拟中断并重试，再完整运行一次，核对是否重复建档、增加余额或发放物品。 |
 
 ### 测试、切换与回滚
 
@@ -115,20 +137,23 @@
 
 | 位置 | 读者应能据此完成的操作 |
 | --- | --- |
-| 插件项目的 `README.md` | 插件图标，了解用途、支持的 Pumpkin 版本、Wasm 或 Native 产物和依赖版本。按说明将插件放入目标位置、首次启动，并用一个命令或操作核对预期结果。 |
-| `doc/` 下的使用说明 | 查询命令、别名、参数、权限节点及默认权限，照示例执行。知道各配置项的用途、默认值、生效条件，以及是否需要重启。 |
-| 迁移与回滚说明，篇幅较长时单列 `docs/MIGRATION.md` | 确认支持的旧版本、数据库及文件格式，区分手动重填的配置和自动导入的数据，依次完成备份、演练、切换、核验和恢复，并能找到冲突记录。 |
-| 功能对照与测试记录 | 写清哪些功能已实现，哪些和原版有差异，哪些延期或还没测试。说明影响和替代方法。记录源码提交、工具链、SDK、构建特性、测试环境和结果。未完成事项可列在 `docs/TODO.md`，写明原因。 |
+| `README.md` | 插件图标，了解用途、Wasm 或 Native 产物和依赖版本。按说明将插件放入目标位置、首次启动，并用一个命令或操作核对预期结果。 |
+| 文档说明 | 查询命令、别名、参数、权限节点及默认权限，照示例执行。知道各配置项的用途、默认值、生效条件，以及是否需要重启。 |
+| `docs/MIGRATION.md` | 确认支持的旧版本、数据库及文件格式，区分手动重填的配置和自动导入的数据，依次完成备份、演练、切换、核验和恢复，并能找到冲突记录。 |
+| 功能对照 | 写清哪些功能已实现，哪些和原版有差异，哪些延期或还没测试。说明影响和替代方法。工具链、SDK、构建特性、测试环境和结果。未完成事项可列在 `docs/TODO.md`，写明原因。 |
 
 小型插件可将上述说明合并到一份 README，以服主能找到安装、迁移和恢复步骤为准。
+
+不要将测试数据和更新内容等“垃圾”的多于数据写入文档，请保持文档的专业性和简约易懂的内容。
 
 ## 构建流程
 
 推送插件项目到 GitHub 前，至少准备 `Releases` 和 `Nightly` 两个可执行的构建入口。两者可以共享编译与打包脚本。分别验证两条流程生成的文件和插件版本号，并在目标 Pumpkin 上加载插件。
-每次构建都要附上对应的提交更新记录，让服主能查到这一版改了什么。Rust Wasm 项目用锁定的 SDK 构建，CI 在本机目标运行单元测试，检查 Wasm 组件、`pumpkin:plugin/metadata` 导出版本、WASI 导入和附件校验和。无需另行检出 Pumpkin 源码比对 WIT 或手工维护回调清单。接口兼容性在目标宿主上实测。[构建与发布模板](templates/wasm-plugin/README.md)
+每次构建都要附上对应的提交更新记录，让服主能查到这一版改了什么。Rust Wasm 项目用锁定的 SDK 构建，CI 在本机目标运行单元测试，检查 Wasm 组件、`pumpkin:plugin/metadata` 导出版本、WASI 导入和附件校验和。
+无需另行检出 Pumpkin 源码比对 WIT 或手工维护回调清单。接口兼容性在目标宿主上实测。[构建与发布模板](templates/wasm-plugin/README.md)
 
 | 入口 | 触发与产物 |
 | --- | --- |
 | `Nightly` | 推送提交后自动运行。仓库模板对任一分支的每次推送构建一次，以该次推送的最后一个提交发布 GitHub 预发布版。 |
-| `Releases` | 由使用者手动发布，启用常规发布优化。仓库模板要求在默认分支输入正式版本号，如 `1.2.3`，将构建结果发布到 `v1.2.3`。 |
+| `Releases` | 由使用者手动发布，启用常规发布优化，输入正式版本号，如 `1.2.3`，将构建结果发布到 `v1.2.3`。 |
 | Pumpkin Market | 经使用者确认后，在 Studio 查找或创建条目，预览中英文介绍、命令和权限。将数字 ID 存入 Actions 变量 `PUMPKIN_MARKET_PLUGIN_ID`，令牌存入密钥 `PUMPKIN_MARKET_TOKEN`。在 `Releases` 勾选商店上传，使用 GitHub 正式版原附件，核对版本、校验和与审核状态。[商店配置与排障](templates/wasm-plugin/README.md#可选的-pumpkin-market-发布) |
