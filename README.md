@@ -32,11 +32,11 @@
 git submodule update --init -- .agents/skills/.pumpkin
 ```
 
-`.agents/skills/` 下的四个目录链接分别提供 `$pumpkin-contributing`、`$pumpkin-block-parity`、`$pumpkin-item-parity` 和 `$pumpkin-mob-parity`。如果系统不支持符号链接，可直接读取 `.agents/skills/.pumpkin/.agents/skills/` 下的技能。
+`.agents/skills/` 下的符号链接提供官方技能，例如 `$pumpkin-contributing` 和 `$pumpkin-mob-parity`。如果系统不支持符号链接，可直接读取 `.agents/skills/.pumpkin/.agents/skills/` 下的技能。
 
 Git 子模块固定到整个仓库的一次提交。要让本地子模块工作区只保留 `.agents/`，可执行 `git -C .agents/skills/.pumpkin sparse-checkout set --no-cone '/.agents/'`。
 
-维护者可用 `git submodule update --remote -- .agents/skills/.pumpkin` 跟进上游 `master`，核对技能链接后提交子模块指针的变更。
+[Sync Pumpkin skills](.github/workflows/sync-pumpkin-skills.yml) 每天北京时间 04:17 检查官方 `master` 的 `.agents/skills/`，也可在 GitHub Actions 手动运行。工作流按包含 `SKILL.md` 的目录增删同名链接，遇到重名时保留本地技能并在日志中提示。只有官方技能内容或链接发生变化时，才会将更新推送到 `main`。
 
 ## 玩家皮肤、头颅与 NPC 迁移
 
