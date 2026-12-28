@@ -92,7 +92,7 @@ git submodule update --init -- .agents/skills/.pumpkin
 
 ## 文件驱动的插件翻译
 
-Rust Wasm 插件可从数据目录的 `lang/` 读取译文。模板提供英语和简体中文 JSON，以及按玩家语言查找译文的 Rust 示例。[i18n 模板](templates/plugin-i18n/README.md)
+[插件语言库与接入示例](templates/plugin-i18n/README.md) 可复制到 Rust Wasm 或 Native 插件。插件自动打包 `lang/*.json`，启动时只补缺失文件。服主可用 [fallbacks.toml](templates/plugin-i18n/lang/fallbacks.toml) 设置控制台语言、语言族回退和主题色。翻译文本按接收者客户端设置语言选择，重载校验失败会保留原有语言表。
 
 
 ## 构建与发布/商店更新

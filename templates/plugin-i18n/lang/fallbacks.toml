@@ -1,0 +1,13 @@
+# 控制台和未匹配的玩家使用 default。关闭 client_language 可统一全服语言。
+default = "en_us"
+client_language = true
+prefix = "&7[&{brand}Demo&7] &r"
+
+[families]
+zh = "zh_cn"
+
+# 语言文件中用 &{primary} 引用颜色，用 [P] 引用前缀。
+[colors]
+brand = "6"
+primary = "a"
+secondary = "#E0AAFF"

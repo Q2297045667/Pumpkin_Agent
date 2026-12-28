@@ -1,4 +1,7 @@
 {
   "command.ready": "{name} is ready.",
-  "command.denied": "You do not have permission to use this command."
+  "command.denied": "You do not have permission to use this command.",
+  "action.hint": "[P]&{primary}{name}, press &6<keybind:key.sneak>&r (<lang:key.sneak>).",
+  "reload.success": "Reloaded {count} language packs.",
+  "reload.failed": "Language reload failed. Previous translations are still active."
 }

@@ -1,4 +1,7 @@
 {
   "command.ready": "{name} 已就绪。",
-  "command.denied": "你没有权限使用此命令。"
+  "command.denied": "你没有权限使用此命令。",
+  "action.hint": "[P]&{primary}{name}，请按 &6<keybind:key.sneak>&r（<lang:key.sneak>）。",
+  "reload.success": "已重载 {count} 个语言包。",
+  "reload.failed": "语言包重载失败，已保留原有翻译。"
 }
