@@ -5,6 +5,8 @@ description: 把 Bukkit、Paper 或旧插件的 SkullMeta、SkullOwner 和自定
 
 # 迁移玩家头颅
 
+示例使用 [Pumpkin 正式版 `0.3.1+26.4.1-26.70`](../../../docs/plugin-migration.md)，对应 `pumpkin:plugin@0.2.1`。
+
 先判断来源是完整物品、已放置的方块，还是只有皮肤属性。读取 [SkullMeta](https://jd.papermc.io/paper/1.21.11/org/bukkit/inventory/meta/SkullMeta.html) 时检查玩家资料和旧 NBT，只有名称时再判断是否应查询。处理名称、UUID、旧版 `Value` / `Signature`、URL 或哈希时，先按[皮肤来源](../pumpkin-skin-source/SKILL.md)取得纹理和回退策略。
 
 ## 从皮肤创建新头颅
@@ -57,4 +59,4 @@ async fn set_saved_head(
 2. 把两种头颅分别放在地上和墙上。重新加载区块或重启服务端，检查贴图有没有变。单独记录基岩版客户端的显示效果。
 3. 打掉头颅，检查掉落物的 `minecraft:profile` 和其他组件。对比放置前后的纹理值和签名，带签名的要原样保留，没签名的不要多出空签名。
 
-相关源码见[物品接口](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-host/src/item_stack.rs#L631-L710)、[档案编码](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-data/src/data_component_impl/utility.rs#L1045-L1150)、[头颅方块实体](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-core/src/block/entities/skull.rs#L55-L153)和[方块实体读写](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-host/src/world.rs#L1833-L1946)。
+相关源码见[物品接口](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-plugin-host/src/item_stack.rs#L631-L710)、[档案编码](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-data/src/data_component_impl/utility.rs#L1045-L1150)、[头颅方块实体](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-core/src/block/entities/skull.rs#L55-L153)和[方块实体读写](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-plugin-host/src/world.rs#L1833-L1946)。

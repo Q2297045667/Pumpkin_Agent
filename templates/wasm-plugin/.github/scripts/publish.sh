@@ -37,7 +37,7 @@ case "$BUILD_CHANNEL" in
 esac
 repo_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
 {
-    printf 'Build target wasm32-wasip3 (WASI 0.3), using the Pumpkin Wasm 0.2 plugin API.\n\n'
+    printf 'Build target wasm32-wasip3 (WASI 0.3), using the Pumpkin Wasm API pumpkin:plugin@%s.\n\n' "$PUMPKIN_WIT_VERSION"
     printf 'Built from [%s](%s/commit/%s).\n' "$GITHUB_SHA" "$repo_url" "$GITHUB_SHA"
 } > "$notes"
 

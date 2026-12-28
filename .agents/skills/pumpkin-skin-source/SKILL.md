@@ -5,6 +5,8 @@ description: 迁移 Pumpkin 插件的玩家皮肤来源。处理在线玩家、�
 
 # 解析玩家皮肤来源
 
+示例使用 [Pumpkin 正式版 `0.3.1+26.4.1-26.70`](../../../docs/plugin-migration.md)，对应 `pumpkin:plugin@0.2.1`。
+
 先找到原插件真正取值的位置。沿着配置或存档追到 `PlayerProfile`、`GameProfile.properties`、皮肤服务或发包代码，判断用户要的是**固定外观**还是**跟随玩家换肤**。例如，宠物主人可以是 A，皮肤来自 B，旧记录还可能保存了 B 过去的皮肤。三者不能混用。
 
 ## 选择读取路径
@@ -20,19 +22,19 @@ description: 迁移 Pumpkin 插件的玩家皮肤来源。处理在线玩家、�
 
 ## 账号查询与权限
 
-下列路径取自 [Pumpkin 的档案查询实现](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-core/src/net/authentication.rs#L283-L444)。使用外置认证时核对其配置和返回结构，避免将私服身份发给其他服务。
+下列路径取自 [Pumpkin 的档案查询实现](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-core/src/net/authentication.rs#L283-L444)。使用外置认证时核对其配置和返回结构，避免将私服身份发给其他服务。
 
 1. 只有 Java 正版名时，校验名称并按单个路径段编码，向 `https://api.mojang.com/users/profiles/minecraft/{username}` 发起 GET。读取 `id` 和当前名称。已有可信正版 UUID 时跳过这一步。
 2. 解析 UUID，去掉连字符后请求 `https://sessionserver.mojang.com/session/minecraft/profile/{uuid}?unsigned=false`。比对返回的 `id` 与所查 UUID，按名称提取 `properties` 里的纹理。需要签名时仍须检查返回结果。账号查询不需要玩家密码、会话令牌或登录握手。
-3. Native 能访问对应核心接口时，核对 `lookup_profile_by_name` 和 `fetch_profile_by_uuid` 的签名与认证配置。Wasm API `0.2.1` 没有导入这两个函数。使用 WASI HTTP 时在插件元数据声明 [`http.outbound`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-api/src/permissions.rs#L31-L35)，确认部署端已授权。`network.outbound` 不能替代该权限。仅用会话或本地快照时无需为此申请网络权限。
+3. Native 能访问对应核心接口时，核对 `lookup_profile_by_name` 和 `fetch_profile_by_uuid` 的签名与认证配置。Wasm API `0.2.1` 没有导入这两个函数。使用 WASI HTTP 时在插件元数据声明 [`http.outbound`](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-plugin-api/src/permissions.rs#L31-L35)，确认部署端已授权。`network.outbound` 不能替代该权限。仅用会话或本地快照时无需为此申请网络权限。
 
 查询只访问配置认可的服务，限制响应大小、并发、超时和重试。禁用重定向或逐跳复核目标。不要按玩家输入或解码出的 URL 直接向任意地址发请求。避免在 tick、登录阻塞回调或每次渲染时联网。
 
 ## 交给调用方
 
-[PlayerSkin](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc2/crates/pumpkin-plugin-wit/v0.2/player.wit#L118-L124) 只有 `value` 和可选的 `signature`。解码副本用于检查 `textures.SKIN.url`、`metadata.model` 和披风等字段。原值逐字保留，重排 JSON、改 URL 或重新编码后不能沿用旧签名。有签名字段不代表已验证来源。需要可信签名时交给目标环境的验证机制，失败时不得静默降级。[Paper 的纹理修改语义](https://jd.papermc.io/paper/1.21.11/org/bukkit/profile/PlayerTextures.html)
+[PlayerSkin](https://github.com/Pumpkin-MC/Pumpkin/blob/07c5eb107981e8d8128d55bffa96ed9d1b480b6d/crates/pumpkin-plugin-wit/v0.2/player.wit#L118-L124) 只有 `value` 和可选的 `signature`。解码副本用于检查 `textures.SKIN.url`、`metadata.model` 和披风等字段。原值逐字保留，重排 JSON、改 URL 或重新编码后不能沿用旧签名。有签名字段不代表已验证来源。需要可信签名时交给目标环境的验证机制，失败时不得静默降级。[Paper 的纹理修改语义](https://jd.papermc.io/paper/1.21.11/org/bukkit/profile/PlayerTextures.html)
 
-Rust Wasm 可将 [skin_source.rs](assets/skin_source.rs) 放到插件的 `src/`，声明 `mod skin_source;`。依赖为项目锁定的 `pumpkin-plugin-api`、`base64 = "0.22"` 和 `serde_json = "1"`。示例仅允许 `textures.minecraft.net/texture/` 下 64 个十六进制字符的标识，兼容已有 HTTP 和 HTTPS 地址。旧短标识或自建 CDN 需要按原来源另行适配。示例不联网、不验签。
+Rust Wasm 可将 [skin_source.rs](assets/skin_source.rs) 放到插件的 `src/`，声明 `pub mod skin_source;`。依赖为项目锁定的 `pumpkin-plugin-api`、`base64 = "0.22"` 和 `serde_json = "1"`。示例仅允许 `textures.minecraft.net/texture/` 下 64 个十六进制字符的标识，兼容已有 HTTP 和 HTTPS 地址。旧短标识或自建 CDN 需要按原来源另行适配。示例不联网、不验签。
 
 ```rust
 use pumpkin_plugin_api::{Player, player::PlayerSkin};

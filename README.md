@@ -5,7 +5,7 @@
 把 Minecraft 插件迁到 Pumpkin，Agent 需要阅读 [AGENTS.md](./AGENTS.md)。
 如果需要给现有 Rust 插件升级 SDK，可以直接看[迁移示例](docs/plugin-migration.md)和[构建模板](templates/wasm-plugin/README.md)。
 
-本文档示例使用 Rust SDK  `0.3.1+26.4.1-26.70`，对应 Java 26.4.1（协议 779）和基岩版 1.26.70（协议 2259），插件接口为 `pumpkin:plugin@0.2.1`。。
+本文档示例使用 [Pumpkin 正式版 `0.3.1+26.4.1-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.1%2B26.4.1-26.70) 对应的 Rust SDK，对应 Java 26.4.1（协议 779）和基岩版 1.26.70（协议 2259），插件接口为 `pumpkin:plugin@0.2.1`。
 
 
 ## 如何使用？

@@ -30,15 +30,13 @@
 
 4. 在插件的 `[dependencies]` 或工作区的 `[workspace.dependencies]` 中选择与宿主配套的 SDK。通过 `pumpkin_plugin_api::register_plugin!(ExamplePlugin)` 导出，构建时由 Cargo 获取 SDK，无需另行检出 Pumpkin 或复制 `wit/`。
 
-固定到 [Pumpkin `7e06dabc2`](https://github.com/Pumpkin-MC/Pumpkin/tree/7e06dabc2)：
+   使用 [Pumpkin 正式版 `0.3.1+26.4.1-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.1%2B26.4.1-26.70) 对应的 SDK。
+
    ```toml
-   pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", rev = "7e06dabc26eec3233cf2480e1c54fbecb8078135" }
+   pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.3.1+26.4.1-26.70" }
    ```
-使用最新正式发布版本：
-   ```toml
-   pumpkin-plugin-api = "0.3.0"
-   ```
-   仍需维护旧宿主时，可沿用 `pumpkin-plugin-api = "=0.3.0"`（锁定 `0.3.0+26.4-26.70`），并在 `.github/plugin.env` 中设置 `PUMPKIN_WIT_VERSION=0.2.0`。此变量只检查组件实际导出的版本。升级 SDK 需修改 Cargo 清单并更新锁文件。
+
+   `PUMPKIN_WIT_VERSION` 只检查组件实际导出的版本。升级 SDK 后运行 `cargo check --target wasm32-wasip3` 更新锁文件，确认 SDK 来源为正式版提交 `07c5eb10`。
 
 5. 在 `Plugin::metadata()` 返回的 `PluginMetadata` 中读取 `PUMPKIN_PLUGIN_VERSION`。手动发布 `1.2.3` 时，服务端加载日志也会显示 `1.2.3`。本地未设置环境变量时使用 Cargo 包版本。
 

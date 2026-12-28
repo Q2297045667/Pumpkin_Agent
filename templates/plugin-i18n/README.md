@@ -17,13 +17,14 @@ cp -Ri "$template/Cargo.toml" "$template/build.rs" "$template/src" "$template/la
 cp -i "$template/language.rs" src/language.rs
 ```
 
-在插件 `Cargo.toml` 的 `[dependencies]` 中加入本地依赖，继续使用插件现有的 `pumpkin-plugin-api`。
+在插件 `Cargo.toml` 的 `[dependencies]` 中加入本地依赖。适配器与插件共用 [Pumpkin 正式版 SDK](../../docs/plugin-migration.md)（`pumpkin:plugin@0.2.1`）。
 
 ```toml
+pumpkin-plugin-api = { git = "https://github.com/Pumpkin-MC/Pumpkin.git", tag = "0.3.1+26.4.1-26.70" }
 pumpkin-plugin-i18n = { path = "i18n" }
 ```
 
-1. 在 `src/lib.rs` 声明 `mod language;`。在 `Plugin::on_load` 注册命令和事件之前调用 `language::install(&ctx)?;`。插件自身的 `build.rs` 无需修改。
+1. 在 `src/lib.rs` 声明 `pub mod language;`。在 `Plugin::on_load` 注册命令和事件之前调用 `language::install(&ctx)?;`。插件自身的 `build.rs` 无需修改。
 2. 要自动补文件，在 `PluginMetadata.permissions` 中声明 `pumpkin_plugin_api::permissions::FS_WRITE_DATA.into()` 并允许 `fs.write.data`。已有只读目录时，将适配器里 `Languages::install` 换为 `Languages::read_only`，保留 `FS_READ_DATA` 即可。两者都通过 `ctx.get_data_folder()` 获取数据目录。
 3. 在插件源码中的 `i18n/lang/` 维护随版本分发的默认译文。[构建脚本](build.rs) 自动发现所有 `*.json`，其中 `en_us.json` 必须存在。将示例键和 `Demo` 前缀换成插件自己的内容。更新插件锁文件并用 `cargo check --target wasm32-wasip3` 核对依赖。
 4. 在已有管理命令完成权限检查后调用 `language::reload()`。模板不注册命令，也不会重载插件的数据库、配置或游戏状态。

@@ -6,7 +6,7 @@
 
 - 阅读本指南的全部 `README.md` 说明，这个说明既是给人类阅读的也是给 Agent，可以当作是 `AGENTS.md`。
 
-- 先确认使用者要部署的服务端。未指定版本而要求跟进最新 Pumpkin 时，获取官方 `master` 分支。
+- 先确认使用者要部署的服务端。未指定版本而要求跟进最新 Pumpkin 时，使用[官方最新正式版](https://github.com/Pumpkin-MC/Pumpkin/releases/latest)的标签。本指南对应 `0.3.1+26.4.1-26.70`，WIT 为 `pumpkin:plugin@0.2.1`。
 
 - 如果需要迁移 API 版本按[实际插件升级步骤](docs/plugin-migration.md)检查、Minecraft 协议、WIT、SDK 来源和锁文件。
 
@@ -62,7 +62,7 @@ Agent 不支持技能发现时，直接按相对路径读取即可。
 
 如果改动会影响核心功能、旧数据或部署方式，先向使用者说明原因和可选方案，确认后再改。
 
-- **Rust Wasm 绑定**：以实际的 `Cargo.toml`、`Cargo.lock` 和插件入口为起点。优先使用官方发布的 SDK，尽量避免手写或者在项目目录拉一坨大的。
+- **Rust Wasm 绑定**：以实际的 `Cargo.toml`、`Cargo.lock` 和插件入口为起点。使用与目标正式版标签匹配的 SDK，尽量避免手写或者在项目目录拉一坨大的。
 手写绑定项目用 `pumpkin-plugin-api` 实现 `Plugin`，通过 `pumpkin_plugin_api::register_plugin!` 导出。
 命令、事件、调度和 IPC 迁完后清理重复的 Pumpkin `wit/`、`wit_bindgen::generate!`、手写导出及其专用依赖。保留其他 WIT 接口、配置、翻译和资源生成步骤。
 
