@@ -41,10 +41,10 @@
 
 | 官方技能 | 中文说明 |
 | --- | --- |
-| [`$pumpkin-contributing`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-contributing/SKILL.md) | 在 Pumpkin 服务端仓库开始任何任务前先读。了解如何核对原版行为、复用现有接口，以及提交前要做哪些测试和自查。 |
-| [`$pumpkin-block-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-block-parity/SKILL.md) | 核对方块能否放置、失去支撑后是否掉落，以及方块形状、相邻方块、红石信号和方块实体如何更新。 |
-| [`$pumpkin-item-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-item-parity/SKILL.md) | 区分对空、对方块和对实体使用物品的流程，检查冷却、消耗、耐久、数据组件和发射器行为。 |
-| [`$pumpkin-mob-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/7e06dabc26eec3233cf2480e1c54fbecb8078135/.agents/skills/pumpkin-mob-parity/SKILL.md) | 按原版行为分阶段实现生物。用跟踪清单记录差异，核对 AI 目标、寻路和每刻更新顺序，再逐项验证。 |
+| [`$pumpkin-contributing`](https://github.com/Pumpkin-MC/Pumpkin/blob/3b66305cba108afc7b260db602798038ad6d7612/.agents/skills/pumpkin-contributing/SKILL.md) | 在 Pumpkin 服务端仓库开始任何任务前先读。了解如何核对原版行为、复用现有接口，以及提交前要做哪些测试和自查。 |
+| [`$pumpkin-block-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/3b66305cba108afc7b260db602798038ad6d7612/.agents/skills/pumpkin-block-parity/SKILL.md) | 核对方块能否放置、失去支撑后是否掉落，以及方块形状、相邻方块、红石信号和方块实体如何更新。 |
+| [`$pumpkin-item-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/3b66305cba108afc7b260db602798038ad6d7612/.agents/skills/pumpkin-item-parity/SKILL.md) | 区分对空、对方块和对实体使用物品的流程，检查冷却、消耗、耐久、数据组件和发射器行为。 |
+| [`$pumpkin-mob-parity`](https://github.com/Pumpkin-MC/Pumpkin/blob/3b66305cba108afc7b260db602798038ad6d7612/.agents/skills/pumpkin-mob-parity/SKILL.md) | 按原版行为分阶段实现生物。用跟踪清单记录差异，核对 AI 目标、寻路和每刻更新顺序，再逐项验证。 |
 
 <!-- pumpkin-skills:end -->
 
