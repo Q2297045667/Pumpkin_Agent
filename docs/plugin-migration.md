@@ -36,6 +36,8 @@ cargo tree --locked -p "$pkg" --target wasm32-wasip3 | grep pumpkin-plugin-api
 
 ## 2. 修改插件代码
 
+只升级 SDK 时沿用原项目布局和插件数据路径。需要同时拆分功能或合并多个插件时，按[项目文件结构](../AGENTS.md#项目文件结构)整理源码。若配置或数据位置有变，写清旧文件如何迁入新目录。
+
 **已有 SDK 的项目。** 对照 [VEssentials 入口](https://github.com/vyPal/VEssentials/blob/master/src/lib.rs)。
 保留 `PluginMetadata.name`、权限节点、命令、资源生成和存档格式。插件名决定宿主数据目录与配置覆盖项，改附件文件名不应导致服主丢失旧配置。
 

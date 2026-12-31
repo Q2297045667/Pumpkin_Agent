@@ -44,6 +44,49 @@
 
 更多候选插件可到 [Pumpkin Market](https://market.pumpkinmc.org/) 搜索。
 
+## 项目文件结构
+
+先列出各条命令和事件用到的功能，找出可以共用的校验、数据读写和消息处理逻辑。按功能命名文件和目录。
+小型 Rust 插件可直接使用根目录的 `src/`。多模块插件可参考 [PVault](https://github.com/vyPal/PVault) 的 Cargo 工作区，按需采用以下布局。
+
+```text
+├── Cargo.toml                    工作区成员和共享依赖
+├── Cargo.lock                    工作区锁文件
+├── crates/
+│   ├── <插件名>/
+│   │   ├── Cargo.toml
+│   │   ├── src/
+│   │   │   ├── lib.rs            插件入口、生命周期和注册
+│   │   │   ├── commands/         命令注册、补全和各子命令
+│   │   │   ├── events/           按事件类型拆分的监听器
+│   │   │   ├── config/           配置解析、校验和旧配置迁移
+│   │   │   ├── runtime/          共享状态、任务调度和重载
+│   │   │   ├── storage/          数据读写和数据库适配
+│   │   │   ├── integrations/     第三方插件接入
+│   │   │   └── <功能名>/          每项独立功能的实现
+│   │   └── tests/                 该包的集成测试
+│   └── <插件名>-core/              可独立测试的共享业务逻辑
+├── assets/                         默认配置、图标和资源模板
+│   └── lang/                      en_us.json 和 zh_cn.json 等语言文件
+├── docs/                           使用、配置与迁移说明
+├── tools/                          资源生成、转换和检查工具
+└── README.md                       安装步骤和文档入口
+```
+
+需要跨包复用或独立构建、测试时，再把核心逻辑、存储、语言库或 IPC 客户端拆成独立的 crate。单元测试跟随对应模块，集成测试放在所属包的 `tests/` 下。
+
+默认资源只维护一份，服主修改的文件保留在插件数据目录。使用[语言模板](templates/plugin-i18n/README.md)时可沿用 `i18n/lang/`。
+若改用 `assets/lang/`，将 `fallbacks.toml` 与译文一起移动，同时更新 [build.rs](templates/plugin-i18n/build.rs) 的扫描和变更监听路径、[src/load.rs](templates/plugin-i18n/src/load.rs) 的 `include_str!` 路径及[基准测试](templates/plugin-i18n/benches/lookup.rs)的样例目录。
+
+| 拆分对象 | 文件与职责 |
+| --- | --- |
+| 命令 | 每个独立命令或子命令一个文件，如 `commands/lookup.rs` 和 `commands/rollback.rs`。集中注册和分发，复用权限检查、参数解析、补全和回复逻辑。别名指向同一处理函数。 |
+| 功能与事件 | 每项功能单独成文件，复杂功能再按职责拆成子目录。命令和监听器调用同一份业务实现。例如，PumpTrace 的 `commands/apply.rs` 校验确认码和权限，`rollback/apply.rs` 执行回滚计划。 |
+| 数据库 | 每种已支持的后端独立成文件或子目录，如 `sqlite.rs`、`mysql.rs` 和 `postgres.rs`。共用数据模型和读写流程，把连接方式、参数绑定和 SQL 方言的差异留在对应后端。 |
+
+**合并多个插件时，按功能划分源码、配置项和资源目录。** 保留原命令风格和别名，统一业务实现、运行状态、主配置和语言文件。旧目录和旧配置键由迁移代码读取，避免按来源插件维护多套实现。
+例如，PumpExplore 的 `/pe reload`、`/bs reload` 和 `/dcaves reload` 都调用 `commands/reload.rs` 中的同一个处理函数，重载同一份 `config.yml`。
+
 ## 按需使用玩家外观技能
 
 迁移 NPC、宠物、头颅菜单或换肤功能时，先判断原插件需要的是固定纹理、随账号更新的皮肤，还是服内实际显示的外观。按下面的入口读取对应 `SKILL.md`。
@@ -66,7 +109,7 @@ Agent 不支持技能发现时，直接按相对路径读取即可。
 手写绑定项目用 `pumpkin-plugin-api` 实现 `Plugin`，通过 `pumpkin_plugin_api::register_plugin!` 导出。
 命令、事件、调度和 IPC 迁完后清理重复的 Pumpkin `wit/`、`wit_bindgen::generate!`、手写导出及其专用依赖。保留其他 WIT 接口、配置、翻译和资源生成步骤。
 
-- **结构与生命周期**：按需拆分命令、事件、业务逻辑、配置、存储和第三方集成。`new()` 和 `metadata()` 同步执行，`metadata()` 只返回元数据，不调用宿主接口或读写文件。
+- **生命周期**：`new()` 和 `metadata()` 同步执行，`metadata()` 只返回元数据，不调用宿主接口或读写文件。
 在 `on_load` 中读取数据、注册权限和监听器，等待 `ctx.register_command(...).await` 完成。`on_unload` 要能清理只初始化了一部分的资源和定时任务。
 为每个函数编写文档，写明用途，并按需说明参数、返回值、副作用和失败结果。复杂分支可就近注释，例如说明事件取消后为何要退款。
 

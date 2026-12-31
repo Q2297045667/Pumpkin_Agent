@@ -2,7 +2,7 @@
 
 > 本指南是为哪些想要迁移到 Pumpkin 但是苦于没有对应的插件和哪些没有开发能力的服务器管理员提供的临时解决方案，利用 AI Agent 快速迁移到 Pumpkin 的 WIT 接口。
 
-把 Minecraft 插件迁到 Pumpkin，Agent 需要阅读 [AGENTS.md](./AGENTS.md)。
+把 Minecraft 插件迁到 Pumpkin，Agent 需要阅读 [AGENTS.md](./AGENTS.md)。规划代码时，按[项目文件结构](./AGENTS.md#项目文件结构)拆分命令、功能和数据库后端，合并多个插件时统一配置和共用逻辑。
 如果需要给现有 Rust 插件升级 SDK，可以直接看[迁移示例](docs/plugin-migration.md)和[构建模板](templates/wasm-plugin/README.md)。
 
 本文档示例使用 [Pumpkin 正式版 `0.3.1+26.4.1-26.70`](https://github.com/Pumpkin-MC/Pumpkin/releases/tag/0.3.1%2B26.4.1-26.70) 对应的 Rust SDK，对应 Java 26.4.1（协议 779）和基岩版 1.26.70（协议 2259），插件接口为 `pumpkin:plugin@0.2.1`。
@@ -87,7 +87,7 @@ git submodule update --init -- .agents/skills/.pumpkin
 
 2. **数据兼容**：新配置可用项目常用的格式，如 Rust 的 TOML。遇到共用数据库时，用旧插件读回新插件改过的数据。一次性导入时，重复执行一次，检查有没有重复记录。
 
-3. **安装说明**：写清支持的版本、依赖、安装位置和一条能看出插件是否正常工作的命令。详细用法、权限和配置放在项目的 `doc/` 里。
+3. **安装说明**：写清支持的版本、依赖、安装位置和一条能看出插件是否正常工作的命令。详细用法、权限和配置放在项目的 `docs/` 里。
 
 
 ## 文件驱动的插件翻译
