@@ -64,9 +64,23 @@ git submodule update --init -- .agents/skills/.pumpkin
 中文说明在[列表生成脚本](.github/scripts/update-pumpkin-skills.py)中维护。新技能尚未补译时，表格会先显示官方原文。
 
 
+## 世界生成、结构放置与资源导入
+
+只有迁移现有资源时才需要准备相应的建筑包或插件数据副本。
+
+| 技能 | 适用场景 |
+| --- | --- |
+| [`$pumpkin-worldgen`](.agents/skills/pumpkin-worldgen/SKILL.md) | 保留原地形并在新区块添加建筑，或创建独立地牢世界。附带跨四个区块的 [Rust 主组件](.agents/skills/pumpkin-worldgen/assets/seam_plugin.rs)和 [worker](.agents/skills/pumpkin-worldgen/assets/seam_worker.rs)。 |
+| [`$pumpkin-structure-placement`](.agents/skills/pumpkin-structure-placement/SKILL.md) | 区分原版结构、模板粘贴和已有世界的分批写入，检查方向、边界、箱子和生物。[方块状态校验示例](.agents/skills/pumpkin-structure-placement/assets/palette.rs) |
+| [`$pumpkin-structure-import`](.agents/skills/pumpkin-structure-import/SKILL.md) | [清点和导出](.agents/skills/pumpkin-structure-import/scripts/extract_content.py)建筑资源，核对 Sponge 剪贴板、战利品表、刷怪标记和 WFC 地牢房间。 |
+
+> 请用 `$pumpkin-structure-import` 清点这份建筑包，列出只能手动放置的建筑和缺失的依赖。
+> 用 `$pumpkin-structure-placement` 在测试世界验证朝向和箱子，再用 `$pumpkin-worldgen` 让符合条件的建筑出现在新区块。保留已有存档，不补建旧区块。
+
+
 ## 玩家皮肤、头颅与 NPC 迁移
 
-将本仓库的 `.agents/skills/` 一并提供给 Agent。支持技能的工具可用下列名称调用，其他工具直接读取链接中的文件。
+支持技能的工具可用下列名称调用，其他工具直接读取链接中的文件。
 
 - [`pumpkin-skin-source`](.agents/skills/pumpkin-skin-source/SKILL.md) 识别在线玩家、正版账号、外置登录和固定纹理等来源。[Rust 纹理示例](.agents/skills/pumpkin-skin-source/assets/skin_source.rs)
 - [`pumpkin-player-head`](.agents/skills/pumpkin-player-head/SKILL.md) 将纹理用于头颅物品，迁移已放置的头颅。[Rust 头颅示例](.agents/skills/pumpkin-player-head/assets/player_head.rs)
@@ -87,7 +101,7 @@ git submodule update --init -- .agents/skills/.pumpkin
 
 2. **数据兼容**：新配置可用项目常用的格式，如 Rust 的 TOML。遇到共用数据库时，用旧插件读回新插件改过的数据。一次性导入时，重复执行一次，检查有没有重复记录。
 
-3. **安装说明**：写清支持的版本、依赖、安装位置和一条能看出插件是否正常工作的命令。详细用法、权限和配置放在项目的 `docs/` 里。
+3. **安装说明**：写明支持的版本、依赖、安装位置和一条能看出插件是否正常工作的命令。详细用法、权限和配置放在项目的 `docs/` 里。
 
 
 ## 文件驱动的插件翻译

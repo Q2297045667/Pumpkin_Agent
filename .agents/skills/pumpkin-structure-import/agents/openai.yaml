@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pumpkin 结构导入"
+  short_description: "导入建筑资源包，核对剪贴板、战利品表和模块地牢之间的关联"
+  default_prompt: "用 $pumpkin-structure-import 清点这个建筑包，找出缺少的资源，并区分可手动放置和可自然生成的建筑。"

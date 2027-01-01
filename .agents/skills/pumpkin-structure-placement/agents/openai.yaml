@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pumpkin 结构放置"
+  short_description: "在生成阶段或已有世界放置结构，核对旋转、方块实体与跨区块写入"
+  default_prompt: "用 $pumpkin-structure-placement 迁移跨区块建筑，核对朝向、箱子数据和放置中断后的处理。"

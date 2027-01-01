@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pumpkin 世界生成"
+  short_description: "迁移地形生成器与新区块装饰，选择 Pumpkin 生成阶段并验证跨区块结果"
+  default_prompt: "用 $pumpkin-worldgen 保留原地形，在新区块生成自定义建筑，并检查重载与跨区块接缝。"

@@ -87,6 +87,18 @@
 **合并多个插件时，按功能划分源码、配置项和资源目录。** 保留原命令风格和别名，统一业务实现、运行状态、主配置和语言文件。旧目录和旧配置键由迁移代码读取，避免按来源插件维护多套实现。
 例如，PumpExplore 的 `/pe reload`、`/bs reload` 和 `/dcaves reload` 都调用 `commands/reload.rs` 中的同一个处理函数，重载同一份 `config.yml`。
 
+## 按需使用世界生成与结构技能
+
+先判断原插件在哪个时机修改世界。按实际的代码和调用环节读取对应技能，跨环节可共用已校验的模板、坐标和资源版本。
+
+| 原插件行为 | 使用的技能 | 核验重点 |
+| --- | --- | --- |
+| 替换地形、创建独立世界或在新区块追加建筑 | [`pumpkin-worldgen`](.agents/skills/pumpkin-worldgen/SKILL.md) | 核对基础生成器与叠加层、种子和世界过滤。改变探索顺序检查接缝，重载后检查是否重复注册。 |
+| 放置原版模板、跨区块建筑或在已有世界分批写入 | [`pumpkin-structure-placement`](.agents/skills/pumpkin-structure-placement/SKILL.md) | 明确最小角与中心点，检查旋转、已有容器冲突、卸载中断和重启后的实际方块。 |
+| 提取或迁移 PumpExplore、BetterStructures 的建筑和模块包 | [`pumpkin-structure-import`](.agents/skills/pumpkin-structure-import/SKILL.md) | 从资源副本追踪模板、生成器、战利品和生物池，分别验证手动放置、自然生成和模块拼接。 |
+
+已有世界的补建会改写存档。用测试副本验证覆盖范围和恢复方法，不能用区块加载或发送事件代替首次生成。
+
 ## 按需使用玩家外观技能
 
 迁移 NPC、宠物、头颅菜单或换肤功能时，先判断原插件需要的是固定纹理、随账号更新的皮肤，还是服内实际显示的外观。按下面的入口读取对应 `SKILL.md`。
